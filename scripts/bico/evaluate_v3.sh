@@ -31,6 +31,7 @@ if [ ! -x "$TORCHRUN" ]; then TORCHRUN=torchrun; fi
   dataset.label_shape='[1000]' \
   gen_dataset.name=generated \
   gen_dataset.src="$GEN" \
+  gen_dataset.src_val=null \
   gen_dataset.resolution='[1,256,256]' \
   gen_dataset.label_shape='[]' \
   metrics="$METRICS" \

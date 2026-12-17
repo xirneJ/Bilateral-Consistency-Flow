@@ -219,6 +219,18 @@ detector smoke tests succeeded for both features: Inception returned 2048-d
 features and DINOv2 returned 1024-d features.  Both FID and FDD are ready once
 10K/50K generated images are available.
 
+An end-to-end metric smoke was run with 32 real validation images and 32 random
+generated images on GPU0 (while Stage 2 trained; no training state touched):
+
+- `fid32_32 = 437.2197529452922`
+- `dinofid32_32 = 4238.41915864104`
+
+The smoke is a pipeline check only (random images, not model samples).  It also
+caught and fixed a wrapper bug: the generated-dataset config inherited the
+default ImageNet `src_val`; the wrapper now sets `gen_dataset.src_val=null`.
+The smoke result is recorded at
+`experiments/bico/v3-stage1-diagnostics/fid-fdd-32-smoke.json`.
+
 ## Summarizing runs
 
 `scripts/bico/summarize_v3_runs.py` reads `experiment_config.yaml`,

@@ -104,7 +104,12 @@ Output: `experiments/bico/v3-stage1-diagnostics/gen-c2-nfe2/`.
   `${env.cache_dir}/torch/hub/checkpoints/dinov2_vitl14_pretrain.pth`
   (SHA256 `d5383ea8f4877b2472eb973e0fd72d557c7da5d3611bd527ceeb1d7162cbf428`).
   CPU detector smoke tests produced the expected feature shapes: Inception
-  (2048-d) and DINOv2 (1024-d).
+  (2048-d) and DINOv2 (1024-d).  A 32-image GPU metric smoke (32 real val
+  images + 32 random generated images, no training state touched) completed:
+  `fid32_32=437.2197529452922`, `dinofid32_32=4238.41915864104`; this is a
+  pipeline check, not a model-quality result.  It caught a wrapper bug in the
+  generated dataset's inherited `src_val`; the wrapper now sets
+  `gen_dataset.src_val=null`.
 - Stage-2 search (`G=25K` for T1/T2/T3), Stage-3 alpha search, Stage-4 q
   search, Stage-5 p_off comparison, Stage-6 optimizer search, Stage-7 route/grid
   search and Stage-8/9 final multi-seed experiments are not run.
