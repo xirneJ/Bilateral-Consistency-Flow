@@ -1,11 +1,11 @@
 # Local / server-side files
 configs/env/user.yaml
-/env/
-/data/
-/experiments/
-/wandb/
-/snapshots/
-/.cache/
+/env
+/data
+/experiments
+/wandb
+/snapshots
+/.cache
 
 # Python artifacts
 __pycache__/
