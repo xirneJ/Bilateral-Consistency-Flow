@@ -99,7 +99,9 @@ Output: `experiments/bico/v3-stage1-diagnostics/gen-c2-nfe2/`.
   evaluator (`fid50k_full`/`dinofid50k_full`) is wired through
   `scripts/bico/evaluate_v3.sh`.  No independent V3 10K/50K generation and
   evaluation has been run yet.  The 100K latent train data is not used as the
-  real reference.
+  real reference.  FID's Inception detector is cached; the DINOv2 ViT-L/14
+  source is cached but its 1.1 GB pretrained weight file is still missing, so
+  FDD cannot run until that file is provided.
 - Stage-2 search (`G=25K` for T1/T2/T3), Stage-3 alpha search, Stage-4 q
   search, Stage-5 p_off comparison, Stage-6 optimizer search, Stage-7 route/grid
   search and Stage-8/9 final multi-seed experiments are not run.

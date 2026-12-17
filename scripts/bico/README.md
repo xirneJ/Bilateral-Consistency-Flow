@@ -177,6 +177,14 @@ directory, and computes/caches detector statistics under
 reference.  No V3 FID/FDD number is claimed until this command is run with a
 fixed 10K/50K generated set.
 
+FDD (`dinofid50k_full`) requires the DINOv2 ViT-L/14 detector.  The DINOv2
+source code is cached at `/home/sliu/.cache/torch/hub/facebookresearch_dinov2_main`,
+but the pretrained weight file `dinov2_vitl14_pretrain.pth` (1,217,586,395
+bytes) still has to be present under
+`$TORCH_HOME/hub/checkpoints/`; on the server a full direct download from
+`dl.fbaipublicfiles.com` was reset, while a ranged request succeeded only for
+the first chunk.  FID can run without this file; FDD cannot.
+
 ## Stage-1 engineering result
 
 The completed G=1K C2-T2 and C1 engineering runs, checkpoint/log locations,
