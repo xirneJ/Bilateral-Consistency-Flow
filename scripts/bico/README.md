@@ -208,9 +208,10 @@ code and weights are present in the configured cache
 `.../hub/checkpoints/dinov2_vitl14_pretrain.pth`, SHA256
 `d5383ea8f4877b2472eb973e0fd72d557c7da5d3611bd527ceeb1d7162cbf428`, size
 1,217,586,395 bytes).  `evaluate_v3.sh` reads `cache_dir` from
-`configs/env/user.yaml` and sets `TORCH_HOME`/`HF_HOME` accordingly.  The CPU
-detector smoke test succeeded and produced a 1024-dimensional feature vector;
-FDD is ready to run once 10K/50K generated images are available.
+`configs/env/user.yaml` and sets `TORCH_HOME`/`HF_HOME` accordingly.  CPU
+detector smoke tests succeeded for both features: Inception returned 2048-d
+features and DINOv2 returned 1024-d features.  Both FID and FDD are ready once
+10K/50K generated images are available.
 
 ## Stage-1 engineering result
 
