@@ -85,6 +85,26 @@ env/bin/python scripts/bico/eval_capability.py \
   --device 0
 ```
 
+## Stage-2 TFM/TC gradient diagnostics
+
+`eval_component_grads.py` computes, on one fixed eval batch and fixed random
+draw, the gradient norms of the two unweighted diagnostics returned by
+`AlphaFlowLoss` (`trajectory_FM` and `trajectory_consistency`), the norm of
+their sum, and the cosine between the two full gradient vectors. It also
+records the loss values, alpha and ratio_fm at the chosen schedule step.
+
+```bash
+env/bin/python scripts/bico/eval_component_grads.py \
+  --ckpt experiments/bico/E1/network_A/output/snapshot-00100000.pt \
+  --out experiments/bico/E1/network_A/grads_100k.json \
+  --batch-cache experiments/bico/_shared/eval_batch.pt \
+  --device 0 --step 100000
+```
+
+These are diagnostics, not a separately optimized TFM/TC training objective:
+the trainer optimizes the adaptive MeanFlow loss. Use the same seed, cache and
+step when comparing checkpoints or networks.
+
 ## Important notes
 
 - The current implementation uses one GPU and sequential A/B runs. With
