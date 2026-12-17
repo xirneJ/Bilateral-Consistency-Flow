@@ -1,0 +1,125 @@
+# BiCo-Flow experiment registry
+# ---------------------------------------------------------------------------
+# All experiments inherit the already-trained/verified AlphaFlow-X DiT-S/2
+# baseline configuration.  The only algorithmic variable changed between
+# network A and network B is the alpha schedule; backbone, data, optimizer,
+# EMA, time sampling and loss are kept identical.
+#
+# Server-side latents already exist in $folder_datasets_path; the pre-extraction
+# command is therefore commented out but the dataset still points to the
+# pre-extracted latent directory.
+
+bico-base:
+  _inherit_: alphaflow-x-sigmoid-latentspace-B-2
+  overrides:
+    quiet_launch: true
+    num_gpus: 1
+    ignore_uncommited_changes: true
+    pre_extract_latents:
+      cmd:
+        ignore: true
+    dataset:
+      batch_gpu: 16
+      batch_size: 256
+      src_val: ${env.folder_datasets_path}/${pre_extract_latents.new_dataset_name}/train/
+      eval_stream: null
+      use_val_data_for_eval_stream: false
+    training:
+      max_steps: 400000
+      seed: 1
+      log_metrics_jsonl: true
+      metrics: []
+      metrics_rare: []
+      metrics_final: []
+      freqs:
+        snapshot: 100000
+        snapshot_latest: 20000
+        save_samples: null
+        loss_per_sigma: null
+        loss_val: null
+    wandb:
+      enabled: false
+
+# Original AlphaFlow sigmoid schedule: alpha 1 -> 0 over 0..400k.
+bico-orig:
+  _inherit_: bico-base
+
+# Network A (interval-consistency leaning): enter the low-alpha regime earlier.
+bico-A1:
+  _inherit_: bico-base
+  overrides:
+    loss:
+      alpha:
+        scheduler: sigmoid
+        initial_value: 1.0
+        end_value: 0
+        change_init_steps: 0
+        change_end_steps: 200000
+        clamp_value: 0.005
+        gamma: 25.0
+
+bico-A2:
+  _inherit_: bico-base
+  overrides:
+    loss:
+      alpha:
+        scheduler: sigmoid
+        initial_value: 1.0
+        end_value: 0
+        change_init_steps: 0
+        change_end_steps: 300000
+        clamp_value: 0.005
+        gamma: 25.0
+
+bico-A3:
+  _inherit_: bico-base
+  overrides:
+    loss:
+      alpha:
+        scheduler: sigmoid
+        initial_value: 1.0
+        end_value: 0
+        change_init_steps: 0
+        change_end_steps: 400000
+        clamp_value: 0.005
+        gamma: 25.0
+
+# Network B (direction-consistency leaning): stay at high alpha longer.
+bico-B1:
+  _inherit_: bico-base
+  overrides:
+    loss:
+      alpha:
+        scheduler: sigmoid
+        initial_value: 1.0
+        end_value: 0
+        change_init_steps: 100000
+        change_end_steps: 400000
+        clamp_value: 0.005
+        gamma: 25.0
+
+bico-B2:
+  _inherit_: bico-base
+  overrides:
+    loss:
+      alpha:
+        scheduler: sigmoid
+        initial_value: 1.0
+        end_value: 0
+        change_init_steps: 200000
+        change_end_steps: 400000
+        clamp_value: 0.005
+        gamma: 25.0
+
+bico-B3:
+  _inherit_: bico-base
+  overrides:
+    loss:
+      alpha:
+        scheduler: sigmoid
+        initial_value: 1.0
+        end_value: 0
+        change_init_steps: 300000
+        change_end_steps: 400000
+        clamp_value: 0.005
+        gamma: 25.0

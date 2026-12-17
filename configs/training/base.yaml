@@ -27,6 +27,10 @@ metrics_final: [] # Quality metrics to compute at the very end of training.
 main_metric: __pick_first__ # Takes the first metric among `metrics` as the main one to compute the best checkpoint
 metrics_extra_sampling_cfg_overwrites: {} # A dict of suffix to overwrite evaluate sampling methods
 
+# Write per-step scalar metrics to <output_dir>/metrics.jsonl even if wandb is disabled.
+# Useful for BiCo-Flow paired runs and for offline analysis.
+log_metrics_jsonl: false
+
 max_steps: 600_000 # Total number of training iterations.
 
 # Some logging/visualization settings.

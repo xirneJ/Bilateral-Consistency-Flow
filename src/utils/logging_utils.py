@@ -1,4 +1,5 @@
 import os
+import json
 import time
 import math
 import subprocess
@@ -417,6 +418,73 @@ def wandb_log_with_stats(log_dict: dict, stats: TrainingStats, **wandb_log_kwarg
 def wandb_log_with_stats0(*args, **kwargs) -> None:
     if dist.is_main_process():
         wandb_log_with_stats(*args, **kwargs)
+
+def append_metrics_jsonl(record: dict, output_dir: os.PathLike) -> None:
+    """Append one JSON record to <output_dir>/metrics.jsonl on the main process."""
+    if not dist.is_main_process():
+        return
+    os.makedirs(output_dir, exist_ok=True)
+    path = os.path.join(output_dir, 'metrics.jsonl')
+    with open(path, 'a', encoding='utf-8') as f:
+        f.write(json.dumps(record, sort_keys=True) + '\n')
+
+
+def log_training_step_jsonl(cfg: EasyDict, stats: TrainingStats, loss_fn, loss_means: EasyDict,
+                            net_grad_log_dict: EasyDict, grad_norm_log_dict: EasyDict,
+                            ema_beta: float, lr: float = None) -> None:
+    """Write one scalar record per successful optimizer update for offline analysis."""
+    if not cfg.training.get('log_metrics_jsonl', False) or not dist.is_main_process():
+        return
+
+    def scalar(value):
+        if torch.is_tensor(value):
+            if value.numel() == 0:
+                return None
+            return float(value.detach().float().mean().cpu().item())
+        try:
+            return float(value)
+        except (TypeError, ValueError):
+            return None
+
+    record = {
+        'experiment': cfg.get('experiment_name_full', cfg.get('desc', '')),
+        'global_step': int(stats.cur_step),
+        'samples': int(stats.cur_nimg),
+        'elapsed_seconds': float(time.time() - stats.start_time),
+        'lr': None if lr is None else float(lr),
+        'ema_beta': None if ema_beta is None else float(ema_beta),
+    }
+
+    if cfg.loss.name == 'alphaflow':
+        # stats.cur_step was already incremented after the optimizer update; the
+        # update itself used the 0-based schedule coordinate cur_step - 1.
+        schedule_step = max(int(stats.cur_step) - 1, 0)
+        record['alpha'] = float(loss_fn.get_ratio(cfg.loss.alpha, schedule_step))
+        record['ratio_fm'] = float(loss_fn.get_ratio(cfg.loss.ratio_fm, schedule_step))
+
+    for loss_key, loss_value in loss_means.items():
+        value = scalar(loss_value)
+        if value is not None:
+            record[f'loss_{loss_key}'] = value
+    if 'trajectory_FM' in loss_means:
+        record['loss_tfm'] = scalar(loss_means['trajectory_FM'])
+    if 'trajectory_consistency' in loss_means:
+        record['loss_tc'] = scalar(loss_means['trajectory_consistency'])
+
+    for prefix, values in (('grad', grad_norm_log_dict), ('gradstat', net_grad_log_dict)):
+        for key, value in values.items():
+            value = scalar(value)
+            if value is not None:
+                record[f'{prefix}_{key}'] = value
+
+    try:
+        record['gpu_mem_allocated_gb'] = float(torch.cuda.max_memory_allocated() / 2**30)
+        record['gpu_mem_reserved_gb'] = float(torch.cuda.max_memory_reserved() / 2**30)
+    except Exception: # pylint: disable=broad-except
+        pass
+
+    append_metrics_jsonl(record, cfg.output_dir)
+
 
 def maybe_log_losses_and_grads(cfg: EasyDict, stats: TrainingStats, loss_means_per_lvl: EasyDict, net_grad_log_dict: EasyDict, grad_norm_log_dict: EasyDict, **wandb_log_kwargs) -> None:
     if not cfg.wandb.enabled:

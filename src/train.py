@@ -201,6 +201,20 @@ def train(cfg: DictConfig):
             stats.cur_step += 1
             stats.done = stats.cur_step >= cfg.training.max_steps
 
+        # Offline per-step metrics. This is intentionally independent of wandb so
+        # that paired BiCo-Flow runs can be compared without an online service.
+        if cfg.training.get('log_metrics_jsonl', False):
+            logging_utils.log_training_step_jsonl(
+                cfg=cfg,
+                stats=stats,
+                loss_fn=loss_fn,
+                loss_means=loss_means,
+                net_grad_log_dict=net_grad_log_dict,
+                grad_norm_log_dict=grad_norm_log_dict,
+                ema_beta=ema_beta,
+                lr=optimizers.optimizer.param_groups[0]['lr'],
+            )
+
         with torch.profiler.record_function('ctrl_state_update'):
             should_check_ctrl = cfg.training.freqs.ctrl_check is not None and stats.cur_step % cfg.training.freqs.ctrl_check == 0
             ctrl_state = dist.ControlSignal.receive_from_file().sync() if should_check_ctrl else dist.ControlSignal()
