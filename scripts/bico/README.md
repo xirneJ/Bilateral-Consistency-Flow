@@ -147,8 +147,8 @@ experiments/bico/<name>/
     ...
 ```
 
-A single-network run uses `experiments/bico/<name>/output/` instead of
-`network_A`/`network_B`. `metrics.jsonl` contains one record per successful
+A single-network run uses `experiments/bico/<name>/single/` (with
+`single/output/`) instead of `network_A`/`network_B`. `metrics.jsonl` contains one record per successful
 optimizer update with `global_step`, samples, elapsed time, alpha, ratio_fm,
 losses, gradient norm, EMA beta, learning rate and GPU memory. The A/B JSONL
 files can be joined on `global_step`.

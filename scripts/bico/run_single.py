@@ -79,6 +79,10 @@ def main() -> None:
     provenance = init_provenance(init_path)
 
     run_root = REPO_ROOT / 'experiments' / 'bico' / args.name
+    # The manifest lives in the run root, while the actual experiment dir is a
+    # child. launch.py treats an existing experiment_dir as an overwrite prompt
+    # (it is not yet a resumable experiment), so do not pre-create it.
+    experiment_dir = run_root / 'single'
     manifest_path = run_root / 'manifest.json'
     run_root.mkdir(parents=True, exist_ok=True)
 
@@ -107,7 +111,7 @@ def main() -> None:
                 f'Choose a new --name to avoid mixing initializations.'
             )
         old_sha = manifest.get('init_checkpoint_sha256')
-        if old_sha and init_sha and old_sha != init_sha and output_has_snapshots(run_root):
+        if old_sha and init_sha and old_sha != init_sha and output_has_snapshots(experiment_dir):
             raise SystemExit(
                 f'Initialization checkpoint {init_path} changed content (sha256 {old_sha} -> {init_sha}) '
                 f'after snapshots already existed for {args.name!r}.'
@@ -123,6 +127,7 @@ def main() -> None:
 
     manifest.update({
         'experiment': args.experiment,
+        'experiment_dir': str(experiment_dir),
         'steps': args.steps,
         'device': args.device,
         'init_checkpoint': str(init_path) if init_path is not None else None,
@@ -133,13 +138,13 @@ def main() -> None:
         'updated_at': utc_now(),
     })
     atomic_write_json(manifest_path, manifest)
-    action = 'Resuming' if output_has_snapshots(run_root) else 'Starting'
-    print(f'[{utc_now()}] {action} {args.name}: {args.experiment} -> {run_root}', flush=True)
+    action = 'Resuming' if output_has_snapshots(experiment_dir) else 'Starting'
+    print(f'[{utc_now()}] {action} {args.name}: {args.experiment} -> {experiment_dir}', flush=True)
 
     launch_training(
         experiment=args.experiment,
         desc=f'bico-{args.name}',
-        experiment_dir=run_root,
+        experiment_dir=experiment_dir,
         steps=args.steps,
         seed=args.seed,
         init_ckpt=init_path,
