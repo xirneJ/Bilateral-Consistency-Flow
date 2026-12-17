@@ -62,6 +62,29 @@ experiments/bico/<name>/
 `grad_norm`, `ema_beta`, `lr` and GPU memory. The two JSONL files can be joined
 on `global_step`.
 
+## Stage-3 capability evaluation
+
+`eval_capability.py` evaluates one expert on a fixed clean-latent/noise batch and
+reports, for each interval length `delta_t`:
+
+- direction cosine `cos(u_hat, v)`
+- interval displacement error `||(t-r)u_hat - (x_t-x_r)|| / (||x_t-x_r||+eps)`
+- split consistency error for a midpoint split, using the same network to
+  generate the intermediate state
+
+Use the same `--batch-cache` file for both experts so the results are directly
+comparable; the cache is created on first use. EMA weights are used by default;
+pass `--use-net` to evaluate the raw network weights. FID is produced by the
+separate sampling/metric pipeline, not by this script.
+
+```bash
+env/bin/python scripts/bico/eval_capability.py \
+  --ckpt experiments/bico/C0/network_A/output/snapshot-00020000.pt \
+  --out experiments/bico/C0/network_A/eval_capability_20k.json \
+  --batch-cache experiments/bico/_shared/eval_batch.pt \
+  --device 0
+```
+
 ## Important notes
 
 - The current implementation uses one GPU and sequential A/B runs. With
