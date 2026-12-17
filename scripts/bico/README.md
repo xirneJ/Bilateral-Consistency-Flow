@@ -44,7 +44,7 @@ Source choices for the current run:
 - EMA half-life 6931 with official rampup 0.05 retained from the previous
   record; the code does not silently change it.
 
-## Training entry points (for the user; not launched by the agent)
+## Training entry points (code agent runs only with explicit authorization)
 
 The existing official launcher is reused. The V3 experiments are registered in
 `infra/experiments/experiments-bico.yaml`; the `bico` config section is in
@@ -134,14 +134,43 @@ torchrun --max-restarts=0 --standalone --nproc-per-node=1 scripts/generate.py \
   per-sample NFE values. For multi-rank runs the file is written by rank 0;
   counts are rank-local. The generation grid is uniform in this implementation.
 
+## Stage configuration map
+
+- Stage 2: `bico-v3-c2-t1` (tau=0.500), `t2` (0.293), `t3` (0.134).
+- Stage 3: `bico-v3-c2-alpha-a0` (alpha=0 baseline), `a1` (0.005), `a2` (0.01).
+- Stage 4: `bico-v3-c2-q0`, `q025`, `q050`, `q075`.
+- Stage 5: `bico-v3-c2-poff-logitnorm` (diagonal stays Uniform) and
+  `bico-v3-c2-p0-logitnorm` (full official logit-normal base).
+- Stage 3/4/5 entries leave `tau_train` to be supplied from the selected
+  Stage-2 candidate; the runner does not choose it.
+- Stage 7: `bico_inference` branch in `scripts/generate.py` with
+  `bico_inference.snapshot_path`, `tau_route`, and `use_ema`.
+
+FID/FDD evaluation reuses the official generated-sample evaluator.  The
+official `evaluate.yaml` metrics include `fid50k_full` and
+`dinofid50k_full` (the DINOv2-FID/FDD metric), plus FCD.  Generation writes
+the output images and `bico_nfe.json`; the evaluator command is:
+
+```bash
+torchrun --max-restarts=0 --standalone --nproc-per-node=1 scripts/evaluate.py \
+  dataset.resolution='[1,256,256]' \
+  gen_dataset.src=/path/to/generated/ \
+  gen_dataset.resolution='[1,256,256]' \
+  gen_dataset.label_shape='[]'
+```
+
+The guide requires fixed real-image statistics and, if there is no independent
+validation split, an independent real evaluation set (or consistent official
+stats).  This repository's 100K latent train set must not be reported as an
+independent validation result.
+
 ## What is not implemented yet
 
-- FID/FDD evaluation and all Stage-2..Stage-9 search/qualification scripts.
-  The T1/T2/T3 config entries exist, but no result claim is made.
+- A measured V3 FID/FDD result with an independent real evaluation set.
 - Multi-seed formal evaluation and checkpoint pairing.
-- A full GPU end-to-end Stage-1 engineering run. The code agent did not launch
-  formal training. The old V2 queue was stopped; the old full-range single run
-  reached K=6,102 and is not a V3 C1/C2 result.
+- Full Stage-2..Stage-9 result claims.  Stage-1 C1/C2 runs use the code above;
+  later stages must be selected by the experimenter under the V3 budgets.
+- Multi-GPU/DDP training.  The trainer is single-process/single-GPU.
 
 ## Lightweight tests
 

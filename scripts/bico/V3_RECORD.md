@@ -99,9 +99,14 @@ raw-delta task routing. No new training was launched by the code agent.
 - Added inference-time `BiCoRouter` (raw t_cur-t_next routing, mixed-batch
   splitting, NFE counters), a V3 snapshot loader, and a V3 branch in
   `scripts/generate.py` that writes `bico_nfe.json`.
-- Fifteen lightweight CPU tests pass in `tests/test_bico_v3_core.py` and
-  `tests/test_bico_v3_router.py` (sampling/buffer/EMA/data-order and
-  router/NFE; they do not train or generate a model).
-- Not yet implemented: FID/FDD evaluator, all Stage 2-9 search entry points
-  beyond the T1/T2/T3 config entries, and full-CUDA end-to-end training
-  qualification. The trainer is single-process, single-GPU.
+- Sixteen lightweight CPU tests pass in `tests/test_bico_v3_core.py` and
+  `tests/test_bico_v3_router.py` (sampling/buffer/EMA/data-order,
+  logit-normal p0 options, and router/NFE; they do not train a model).
+- Added Stage-3 alpha candidate entries (A0=0, A1=.005, A2=.01), Stage-4 q
+  entries (0/.25/.5/.75) and Stage-5 logit-normal p0 options.
+- FID/FDD uses the official `scripts/evaluate.py` metrics; FDD is the official
+  DINOv2-FID (`dinofid50k_full`) metric.  No independent V3 FID/FDD result is
+  claimed yet.
+- A full GPU Stage-1 engineering run was started after explicit user
+  authorization (C2 T2 G=1K and C1 G=1K).  Results are recorded separately
+  when the runs complete.
