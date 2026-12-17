@@ -24,6 +24,27 @@ bico-base:
       src_val: ${env.folder_datasets_path}/${pre_extract_latents.new_dataset_name}/train/
       eval_stream: null
       use_val_data_for_eval_stream: false
+    loss:
+      ratio_fm:
+        scheduler: constant
+        initial_value: 0.5
+      # The experiment guide's first round uses Uniform time sampling for both
+      # experts. Keep the original minmax pairing for MF samples (t, r are the
+      # ordered pair of two independent samples); only the marginal changes
+      # from the inherited logit-normal/adaptive-beta schedule to Uniform.
+      time_sampling_fm:
+        timestep_distrib_type: uniform
+        min: 0.0
+        max: 1.0
+      distrib_t_t_next_mf:
+        time_sampling_mf_t:
+          timestep_distrib_type: uniform
+          min: 0.0
+          max: 1.0
+        time_sampling_mf_t_next:
+          timestep_distrib_type: uniform
+          min: 0.0
+          max: 1.0
     training:
       max_steps: 400000
       seed: 1

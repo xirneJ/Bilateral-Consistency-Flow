@@ -105,6 +105,23 @@ These are diagnostics, not a separately optimized TFM/TC training objective:
 the trainer optimizes the adaptive MeanFlow loss. Use the same seed, cache and
 step when comparing checkpoints or networks.
 
+## Verified implementation notes
+
+- `AlphaFlowLoss` samples `t`, `r` and the mean-flow step `dt = alpha * (t-r)`;
+  `loss_total` is the adaptive MeanFlow objective. `loss_tfm` and `loss_tc`
+  are the decomposition diagnostics, not a separately optimized TFM/TC loss.
+  `loss_tc` is signed and can be numerically small or negative; compare its
+  gradient contribution, not just its scalar value.
+- `alpha` is not a direct loss weight: it scales the MF interval `dt`. The
+  schedule is evaluated against each network's own successful optimizer
+  updates (the `cur_step` coordinate).
+- For the first round, following the guide, all three time samplers (FM `t`,
+  MF `t`, MF `t_next`) are configured as Uniform on `[0, 1]`; the original
+  `minmax` pairing of the two MF samples is retained. `ratio_fm=0.5`.
+- The latent normalization buffers are copied from the existing AlphaFlow-X
+  baseline checkpoint into the shared init snapshot, so A/B and the baseline
+  use identical latent statistics.
+
 ## Important notes
 
 - The current implementation uses one GPU and sequential A/B runs. With
