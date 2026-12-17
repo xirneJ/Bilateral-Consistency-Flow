@@ -33,7 +33,10 @@ bico-base:
       metrics_final: []
       freqs:
         snapshot: 100000
-        snapshot_latest: 20000
+        # Rolling whole-state snapshot for crash recovery/resume. The 20k
+        # screening result is saved by the trainer as the final ('done')
+        # checkpoint independently of this interval.
+        snapshot_latest: 1000
         save_samples: null
         loss_per_sigma: null
         loss_val: null
