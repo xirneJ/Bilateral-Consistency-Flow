@@ -97,7 +97,11 @@ def run_command(cmd: list[str], env: dict, what: str) -> None:
 
 
 def init_path_for(seed: int) -> Path:
-    return REPO_ROOT / 'experiments' / 'bico' / '_shared' / f'init-seed{seed}-{git_short_hash()}.pt'
+    # Deliberately stable across code commits that do not change the model
+    # configuration. A pair manifest always records the exact init file used;
+    # if the model architecture/config is changed intentionally, pick a new
+    # pair name or remove the old shared init explicitly.
+    return REPO_ROOT / 'experiments' / 'bico' / '_shared' / f'init-seed{seed}.pt'
 
 
 def network_has_snapshots(experiment_dir: Path) -> bool:
