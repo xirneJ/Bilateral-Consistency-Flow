@@ -271,12 +271,14 @@ recorded in [V3_STAGE1_RECORD.md](V3_STAGE1_RECORD.md).
 ## Lightweight tests
 
 The V3 core tests are in `tests/test_bico_v3_core.py`,
-`tests/test_bico_v3_router.py`, `tests/test_bico_v3_trainer_contract.py` and
-`tests/test_bico_v3_launcher.py`; they run on CPU:
+`tests/test_bico_v3_router.py`, `tests/test_bico_v3_trainer_contract.py`,
+`tests/test_bico_v3_launcher.py` and `tests/test_bico_v3_summarize.py`; they
+run on CPU:
 
 ```bash
 python -m unittest tests.test_bico_v3_core tests.test_bico_v3_router \
-  tests.test_bico_v3_trainer_contract tests.test_bico_v3_launcher
+  tests.test_bico_v3_trainer_contract tests.test_bico_v3_launcher \
+  tests.test_bico_v3_summarize
 ```
 
 The trainer-contract and launcher tests import the full training stack and are

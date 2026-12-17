@@ -140,7 +140,8 @@ raw-delta task routing. No new training was launched by the code agent.
   checks, non-finite metric values, per-expert K continuity and monotonic
   `n_sampled` without touching a GPU.  Stage-2 T1's scan at about one hour
   showed 1,230 update records, zero non-finite metric values, a valid K
-  sequence and monotonic N.
+  sequence and monotonic N.  Synthetic-log tests cover both a healthy
+  resumed-style record and detection of NaN, K gaps and decreasing N.
 - The routing/assignment step was factored into `src/bico/assignment.py` and
   the trainer now calls it.  New CPU tests exercise raw-delta ownership and
   frozen-expert discard/no-reassignment directly against that function.
@@ -156,4 +157,4 @@ raw-delta task routing. No new training was launched by the code agent.
   buffered samples once, and logs the event.  A further server test round-trips
   a real `_make_snapshot` through `_save_snapshot`/`_load_latest_snapshot` and
   checks both experts' optimizer state, K, buffers and RNG.  The suite is now
-  25 tests.
+  27 tests, including synthetic-log tests for the summary health scan.
