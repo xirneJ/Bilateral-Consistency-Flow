@@ -285,17 +285,21 @@ recorded in [V3_STAGE1_RECORD.md](V3_STAGE1_RECORD.md).
 
 The V3 tests are in `tests/test_bico_v3_core.py`,
 `tests/test_bico_v3_router.py`, `tests/test_bico_v3_trainer_contract.py`,
-`tests/test_bico_v3_launcher.py`, `tests/test_bico_v3_summarize.py` and
-`tests/test_bico_v3_registry.py`; they run on CPU:
+`tests/test_bico_v3_launcher.py`, `tests/test_bico_v3_summarize.py`,
+`tests/test_bico_v3_registry.py` and `tests/test_bico_v3_eval_wrapper.py`;
+they run on CPU:
 
 ```bash
 python -m unittest tests.test_bico_v3_core tests.test_bico_v3_router \
   tests.test_bico_v3_trainer_contract tests.test_bico_v3_launcher \
-  tests.test_bico_v3_summarize tests.test_bico_v3_registry
+  tests.test_bico_v3_summarize tests.test_bico_v3_registry \
+  tests.test_bico_v3_eval_wrapper
 ```
 
 The registry test statically validates every BICO entry's inheritance chain and
-the Stage-2/3/4/6/9 fixed values without importing training code.
+the Stage-2/3/4/6/9 fixed values without importing training code.  The eval
+wrapper test guards the independent-val dataset, the generated-dataset
+`src_val=null` fix and the configured detector cache paths.
 
 The trainer-contract and launcher tests import the full training stack and are
 skipped in a minimal local developer environment; on the training server they

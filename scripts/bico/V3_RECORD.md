@@ -164,6 +164,7 @@ raw-delta task routing. No new training was launched by the code agent.
   checks both experts' optimizer state, K, buffers and RNG.  A per-expert alpha
   selection test caught and fixed a single-control bug: `_alpha_cfg('S')`
   previously fell back to `alpha_a`; C1 now uses the common `loss.alpha`.
-  The suite is now 32 tests, including synthetic-log tests for the summary
-  health scan and static validation of every BICO entry's inheritance chain
-  and Stage-2/3/4/6/9 values.
+  The suite is now 35 tests, including synthetic-log tests for the summary
+  health scan, static validation of every BICO entry's inheritance chain and
+  Stage-2/3/4/6/9 values, and regression checks for the FID/FDD wrapper's
+  independent validation dataset and generated-dataset `src_val=null` fix.
