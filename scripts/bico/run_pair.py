@@ -73,6 +73,17 @@ def git_short_hash() -> str:
         return 'nogit'
 
 
+def base_env() -> dict:
+    env = os.environ.copy()
+    env['PYTHONUNBUFFERED'] = '1'
+    # The VAE backbone uses a pretrained diffusers model from the local HF
+    # cache. Keep the trainer offline so it never waits on a remote HEAD check.
+    env.setdefault('HF_HUB_OFFLINE', '1')
+    env.setdefault('TRANSFORMERS_OFFLINE', '1')
+    env.setdefault('HF_DATASETS_OFFLINE', '1')
+    return env
+
+
 def run_command(cmd: list[str], env: dict, what: str) -> None:
     print(f'[{utc_now()}] {what}', flush=True)
     print('+ ' + ' '.join(shlex.quote(str(c)) for c in cmd), flush=True)
@@ -165,8 +176,7 @@ def main():
                 f'Init snapshot {init_path} is missing but network snapshots already exist '
                 f'for {existing}; restore the shared init file instead of silently replacing it.'
             )
-        env = os.environ.copy()
-        env['PYTHONUNBUFFERED'] = '1'
+        env = base_env()
         init_cmd = [
             sys.executable, str(REPO_ROOT / 'scripts' / 'bico' / 'make_init.py'),
             '--experiment', 'bico-base',
@@ -203,9 +213,8 @@ def main():
             action = 'Starting'
         print(f'[{utc_now()}] {action} network {network_key}: {experiment} -> {experiment_dir}', flush=True)
 
-        env = os.environ.copy()
+        env = base_env()
         env['CUDA_VISIBLE_DEVICES'] = args.device
-        env['PYTHONUNBUFFERED'] = '1'
         cmd = [
             sys.executable, str(REPO_ROOT / 'infra' / 'launch.py'), experiment,
             f'desc=bico-{pair_name}-{network_key}',

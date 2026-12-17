@@ -35,6 +35,24 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
+# The AlphaFlow VAE is initialized from a locally cached Hugging Face model.
+# Force offline mode before any HF/transformers module is imported; otherwise
+# from_pretrained may block on a network HEAD request on an offline server.
+os.environ.setdefault('HF_HUB_OFFLINE', '1')
+os.environ.setdefault('TRANSFORMERS_OFFLINE', '1')
+os.environ.setdefault('HF_DATASETS_OFFLINE', '1')
+try:
+    import yaml
+    _user_cfg_path = REPO_ROOT / 'configs' / 'env' / 'user.yaml'
+    if _user_cfg_path.is_file():
+        _user_cfg = yaml.safe_load(_user_cfg_path.read_text(encoding='utf-8')) or {}
+        _cache_dir = _user_cfg.get('cache_dir')
+        if _cache_dir:
+            os.environ.setdefault('HF_HOME', os.path.join(str(_cache_dir), 'huggingface'))
+            os.environ.setdefault('TORCH_HOME', os.path.join(str(_cache_dir), 'torch'))
+except Exception:  # pylint: disable=broad-except
+    pass
+
 
 def build_cfg(experiment: str, extra_overrides: list[str]):
     # compute_overrides expects paths relative to the repository root.
