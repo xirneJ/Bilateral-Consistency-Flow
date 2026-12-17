@@ -105,6 +105,23 @@ These are diagnostics, not a separately optimized TFM/TC training objective:
 the trainer optimizes the adaptive MeanFlow loss. Use the same seed, cache and
 step when comparing checkpoints or networks.
 
+## Pair-level evaluation
+
+`eval_pair.py` runs the capability and component-gradient diagnostics for both
+network A and network B at one common checkpoint step, using the same batch
+cache, and writes a side-by-side `pair_summary.json` plus the individual JSON
+reports under `experiments/bico/<pair>/evals/stepNNNNNNNN/`. The default device
+is CPU so evaluation can run without taking the training GPU:
+
+```bash
+env/bin/python scripts/bico/eval_pair.py --pair-name C0 --step 20000 --device cpu
+```
+
+Use `--no-grads` or `--no-capability` to skip one part. The summary includes
+per-`delta_t` A/B differences, component-gradient comparisons, and the last
+training-metrics record at or before the selected step. FID is still produced
+by the separate sampling/metric pipeline.
+
 ## Verified implementation notes
 
 - `AlphaFlowLoss` samples `t`, `r` and the mean-flow step `dt = alpha * (t-r)`;
