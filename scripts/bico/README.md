@@ -37,6 +37,9 @@ embedded configuration of the released AlphaFlow-B/2 checkpoint.
   checkpoint; the original official value is kept in the controlled config).
 - Official training budget: 400,000 updates; official Global Batch 256 with
   `batch_gpu=32` and 8 GPUs in the released config.
+- The official repository's model table reports α-Flow-B/2 FID 40.2 at NFE=1
+  and 37.1 at NFE=2 (FDD 781.0 and 775.0). These are external reference values
+  from the released checkpoint, not a locally reproduced Stage-0 FID yet.
 
 Actual code detail relevant to the alpha control: in `AlphaFlowLoss.forward`,
 `alpha` scales the MF interval as `dt_mf = alpha * (t_mf - t_next_mf)`. It is
