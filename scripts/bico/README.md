@@ -98,6 +98,31 @@ restores RNG and buffers. DataLoader worker processes are recreated; arbitrary
 randomness inside dataset workers is not captured. This is a complete
 training-state checkpoint, not a claim of bit-identical distributed resume.
 
+### Resume and extending G
+
+A new V3 snapshot restores each expert's net/EMA/optimizer/scheduler/K,
+buffers, the global routing counters, RNG state and consumed-data position.
+For an interruption resume in the same experiment directory, `auto_resume`
+loads `bico-latest.txt`.
+
+To extend the global-equivalent budget G (the V3 Stage-8 use case), use a fresh
+experiment directory with an explicit snapshot from the previous run:
+
+```bash
+python infra/launch.py bico-v3-c2-t2 \
+  bico.resume_checkpoint=/path/to/previous/output/bico-snapshot-000256000.pt \
+  bico.global_budget=25000 \
+  desc=v3-stage2-t2-extend-G25000
+```
+
+The trainer validates mode/q_diag/tau_train/reference_batch/expert_batch against
+the snapshot.  The old snapshot's `bico-latest.txt` is not used from the new
+directory; the explicit checkpoint path is authoritative.  The new experiment
+keeps the same K_A/K_B continuation (no reset), which was smoke-tested with a
+C2 G=4 -> G=5 resume.  The V3 trainer itself supports this complete-state
+resume; the official launcher's same-directory G-update path should not be
+relied on without rewriting the experiment config it loads.
+
 The trainer is intentionally single-process/single-GPU in this implementation.
 It asserts `num_gpus=1`; it does not implement DDP or multi-rank buffer
 coordination.

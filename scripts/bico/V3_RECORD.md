@@ -117,3 +117,7 @@ raw-delta task routing. No new training was launched by the code agent.
   explicit user authorization.  Results, checkpoint paths, provisional expert
   diagnostics and the NFE=2 router smoke are in
   [V3_STAGE1_RECORD.md](V3_STAGE1_RECORD.md).
+- Complete-state resume was smoke-tested on the C2 T2 run (G=4 -> G=5 in a
+  fresh experiment directory with `bico.resume_checkpoint`); K_A/K_B and
+  buffers continued from the snapshot.  The supported G-extension path is
+  documented in `scripts/bico/README.md`.
