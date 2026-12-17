@@ -47,14 +47,13 @@ def build_cfg(experiment: str, extra_overrides: list[str]):
 
     with initialize_config_dir(config_dir=str(REPO_ROOT / 'configs'), version_base=None):
         cfg = compose(config_name='train.yaml', overrides=overrides)
-    cfg = EasyDict.init_recursively(cfg)
     # Resolve the same _target_ entries that infra/launch.py resolves before
     # constructing the model (e.g. dataset.resolution_str and the experiment
-    # name). Without this the saved snapshot cfg would contain unresolved
-    # interpolations.
+    # name). This must happen while cfg is still an OmegaConf DictConfig;
+    # recursive_instantiate does not descend into plain dicts/EasyDicts.
     from infra.utils import recursive_instantiate
     recursive_instantiate(cfg)
-    return cfg
+    return EasyDict.init_recursively(cfg)
 
 
 def load_stats_buffers(stats_path: str) -> dict:
