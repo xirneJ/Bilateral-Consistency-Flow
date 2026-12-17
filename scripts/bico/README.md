@@ -36,10 +36,10 @@ Source choices for the current run:
 - `init_weight_type: raw`; A/B start from the same official raw net weights and
   each new EMA starts from those weights. No source optimizer/scheduler/stats
   are loaded.
-- The checkpoint is the official final B/2 non-CFG 400K model. The user-directed
-  first-round alpha start is 0.005 for both experts; each expert advances its
-  own clock. The accompanying record notes the distinction between this
-  reconstruction and the literal `get_ratio` endpoint of the official code.
+- The checkpoint is the official final B/2 non-CFG 400K model. Per V3 guide
+  §7.1-7.2, the first-round common baseline is alpha=0 for both experts (A0);
+  each expert advances its own clock. The earlier 0.005 choice is retained as
+  Stage-3 candidate A1; A2 is 0.01. The accompanying record documents why.
 - LR: official 10K warmup followed by constant final_lr=1e-4.
 - EMA half-life 6931 with official rampup 0.05 retained from the previous
   record; the code does not silently change it.

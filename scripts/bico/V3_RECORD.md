@@ -15,13 +15,13 @@ Recorded: 2026-12-17 (Asia/Shanghai)
 - User decision for V3: A and B use the official **raw net weights**. Each new
   expert EMA is initialized from the same raw weights; the source EMA is not
   loaded. No source optimizer/scheduler/training stats are loaded.
-- Alpha: the checkpoint is the final course model. The user-directed first-round
-  common alpha start is **0.005** for both experts, from independent K clocks.
-  This is recorded as a reconstruction from the final course configuration,
-  not as a strict scheduler restore. Code note: with the official
-  `discrete_training=false`, `get_ratio` clamps an end value below
-  `clamp_value=0.005` to `0.0`; therefore 0.005 is a deliberate first-round
-  experiment choice, not the literal final value returned by the official code.
+- Alpha: the checkpoint is the final course model. V3 guide §7.1-7.2 fixes the
+  first-round common baseline at **alpha=0** for both experts (A0), each with an
+  independent K clock. Code check: official `discrete_training=false` means
+  `get_ratio` clamps an end value below `clamp_value=0.005` to `0.0`, so 0.0 is
+  the literal final value. The earlier user-supplied 0.005 is retained as
+  Stage-3 candidate A1 (and .01 as A2), not as the baseline. These constants are
+  not a strict restore of a checkpoint scheduler.
 - LR scheduler: official 10K warmup followed by `final_lr=1e-4` (constant after
   warmup). A and B have separate optimizers, schedulers and K counters.
 

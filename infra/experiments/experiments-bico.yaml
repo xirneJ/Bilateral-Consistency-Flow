@@ -8,10 +8,11 @@
 # The first-round AlphaFlow-B/2 non-CFG checkpoint's cfg has constant ratio_fm
 # 0.5, and d4/default q0 is therefore fixed here to 0.5.  Alpha is separate.
 #
-# First-round alpha: user-directed continuation/restart at 0.005 (the official
-# code's clamp_value), while the selected checkpoint is the released final
-# AlphaFlow-B/2 non-CFG 400K model.  This is a reconstruction of the alpha
-# starting state, not a strict restoration of a checkpoint scheduler.
+# First-round alpha: the selected checkpoint is the completed official
+# alpha-Flow-B/2 non-CFG 400K course.  V3 guide §7.1-7.2 therefore fixes the
+# first-round common baseline at alpha=0 for both experts (A0).  The earlier
+# user-supplied 0.005 is retained as Stage-3 candidate A1 (alpha .005), and A2
+# is .01; these are search candidates, not the baseline.
 #
 # Initialization is the official raw `net` weights, copied independently into
 # A and B and into each network's new EMA.  No optimizer/scheduler/training
@@ -52,12 +53,14 @@ bico-v3-base:
       ratio_fm:
         scheduler: constant
         initial_value: 0.5
-      # User-directed first-round common alpha start; both experts use the
-      # same value and advance independently from K=0.
+      # V3 guide §7.1-7.2: the selected checkpoint is the completed official
+      # alpha-Flow-B/2 non-CFG course, so the first-round baseline continues at
+      # alpha=0 for both experts (A0).  A1=0.005 and A2=0.01 are Stage-3
+      # candidates below, not the baseline.
       alpha:
         scheduler: constant
-        initial_value: 0.005
-        end_value: 0.005
+        initial_value: 0.0
+        end_value: 0.0
         change_init_steps: 0
         change_end_steps: 0
     training:
@@ -125,3 +128,58 @@ bico-v3-c2-t3:
   overrides:
     bico:
       tau_train: 0.134
+
+# V3 Stage-3 common-alpha candidates.  tau_train must be supplied from the
+# Stage-2 selected threshold; the alpha schedules are common to A and B.
+bico-v3-c2-alpha-a0:
+  _inherit_: bico-v3-c2
+  overrides:
+    loss:
+      alpha:
+        scheduler: constant
+        initial_value: 0.0
+        end_value: 0.0
+
+bico-v3-c2-alpha-a1:
+  _inherit_: bico-v3-c2
+  overrides:
+    loss:
+      alpha:
+        scheduler: constant
+        initial_value: 0.005
+        end_value: 0.005
+
+bico-v3-c2-alpha-a2:
+  _inherit_: bico-v3-c2
+  overrides:
+    loss:
+      alpha:
+        scheduler: constant
+        initial_value: 0.01
+        end_value: 0.01
+
+# V3 Stage-4 boundary-proportion candidates. tau_train and the selected alpha
+# strategy must be supplied (tau_train from the Stage-2 selected threshold).
+bico-v3-c2-q0:
+  _inherit_: bico-v3-c2
+  overrides:
+    bico:
+      q_diag: 0.0
+
+bico-v3-c2-q025:
+  _inherit_: bico-v3-c2
+  overrides:
+    bico:
+      q_diag: 0.25
+
+bico-v3-c2-q050:
+  _inherit_: bico-v3-c2
+  overrides:
+    bico:
+      q_diag: 0.50
+
+bico-v3-c2-q075:
+  _inherit_: bico-v3-c2
+  overrides:
+    bico:
+      q_diag: 0.75
