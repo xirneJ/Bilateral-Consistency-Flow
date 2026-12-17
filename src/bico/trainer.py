@@ -28,7 +28,7 @@ import torch
 from src.bico.buffers import ExpertBuffer
 from src.bico.data_stream import make_resumable_dataloader
 from src.bico.ema import update_ema
-from src.bico.sampling import route_by_raw_delta, sample_uniform_shared_p0
+from src.bico.sampling import route_by_raw_delta, sample_shared_p0
 from src.data import Data, construct_inputs_from_batch
 from src.structs import EasyDict, LossPhase, Nets, Optimizers
 from src.training import network_utils
@@ -555,8 +555,17 @@ def run_bico_training(cfg: EasyDict) -> None:
         b = int(batch['video'].shape[0])
         global_state['n_sampled'] += b
         x, cond = construct_inputs_from_batch(batch, use_x_cond=cfg.model.use_x_cond, device=device)
-        t, r, is_diag = sample_uniform_shared_p0(
+        p0_cfg = cfg.bico.get('p0', {}) if hasattr(cfg.bico, 'get') else {}
+        t, r, is_diag = sample_shared_p0(
             b, float(cfg.bico.q_diag), device, generator=p0_generator,
+            diag_distribution=str(p0_cfg.get('diag_distribution', 'uniform')),
+            offdiag_distribution=str(p0_cfg.get('offdiag_distribution', 'uniform_triangle')),
+            diag_location=float(p0_cfg.get('diag_location', -0.4)),
+            diag_scale=float(p0_cfg.get('diag_scale', 1.0)),
+            diag_eps=float(p0_cfg.get('diag_eps', 0.0)),
+            offdiag_location=float(p0_cfg.get('offdiag_location', -0.4)),
+            offdiag_scale=float(p0_cfg.get('offdiag_scale', 1.0)),
+            offdiag_eps=float(p0_cfg.get('offdiag_eps', 0.0)),
         )
         if mode == 'single':
             exp = experts['S']

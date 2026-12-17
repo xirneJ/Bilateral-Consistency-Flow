@@ -183,3 +183,33 @@ bico-v3-c2-q075:
   overrides:
     bico:
       q_diag: 0.75
+
+# V3 Stage-5 non-boundary distribution candidates.  q_diag and tau_train stay
+# fixed from the selected Stage-2/4 configuration (tau must be supplied).
+bico-v3-c2-poff-logitnorm:
+  _inherit_: bico-v3-c2
+  overrides:
+    bico:
+      p0:
+        diag_distribution: uniform
+        offdiag_distribution: logit_norm_triangle
+        offdiag_location: -0.4
+        offdiag_scale: 1.0
+        offdiag_eps: 0.0
+
+# Full official alpha-Flow logit-normal base (both boundary and non-boundary
+# components) for the H5 comparison; this is intentionally separate from the
+# p_off-only entry above.
+bico-v3-c2-p0-logitnorm:
+  _inherit_: bico-v3-c2
+  overrides:
+    bico:
+      p0:
+        diag_distribution: logit_norm
+        offdiag_distribution: logit_norm_triangle
+        diag_location: -0.4
+        diag_scale: 1.0
+        diag_eps: 0.0
+        offdiag_location: -0.4
+        offdiag_scale: 1.0
+        offdiag_eps: 0.0

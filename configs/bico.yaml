@@ -20,3 +20,15 @@ bico:
   alpha_b: null
   data_seed: null            # defaults to training.seed
   p0_seed: null              # defaults to training.seed; dedicated common-p0 stream
+  p0:
+    # First-round V3 base: Uniform diagonal + Uniform triangle off-diagonal.
+    # Stage 5 can switch either component to the official alpha-Flow
+    # logit-normal(-0.4, 1.0) distribution; q_diag stays shared by A and B.
+    diag_distribution: uniform
+    offdiag_distribution: uniform_triangle
+    diag_location: -0.4
+    diag_scale: 1.0
+    diag_eps: 0.0
+    offdiag_location: -0.4
+    offdiag_scale: 1.0
+    offdiag_eps: 0.0

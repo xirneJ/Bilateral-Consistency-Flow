@@ -13,7 +13,7 @@ from torch.utils.data import TensorDataset
 from src.bico.buffers import ExpertBuffer
 from src.bico.data_stream import ResumableInfiniteSampler, make_resumable_dataloader
 from src.bico.ema import update_ema
-from src.bico.sampling import route_by_raw_delta, sample_uniform_shared_p0
+from src.bico.sampling import route_by_raw_delta, sample_shared_p0, sample_uniform_shared_p0
 from src.structs import EasyDict, TensorGroup
 
 
@@ -44,6 +44,22 @@ class SamplingTests(unittest.TestCase):
         t0, r0, d0 = sample_uniform_shared_p0(4096, 0.0, 'cpu')
         self.assertFalse(bool(d0.any()))
         self.assertTrue(bool((t0 > r0).all()))
+
+    def test_official_logit_normal_p0_components(self):
+        t, r, diag = sample_shared_p0(
+            4096, 0.5, 'cpu',
+            diag_distribution='uniform',
+            offdiag_distribution='logit_norm_triangle',
+        )
+        self.assertTrue(bool((t[~diag] > r[~diag]).all()))
+        self.assertTrue(bool((t >= 0).all() and (t <= 1).all()))
+        t2, r2, diag2 = sample_shared_p0(
+            4096, 0.5, 'cpu',
+            diag_distribution='logit_norm',
+            offdiag_distribution='logit_norm_triangle',
+        )
+        self.assertTrue(bool((t2[diag2] == r2[diag2]).all()))
+        self.assertTrue(bool((t2 >= 0).all() and (t2 <= 1).all()))
 
     def test_raw_delta_routing_and_boundary(self):
         t = torch.tensor([0.9, 0.4, 0.2, 0.7])
