@@ -442,6 +442,9 @@ def get_reason_to_snapshot(cfg, stats, curr_main_metric_value, best_metric_value
         return 'done'
     elif curr_main_metric_value <= best_metric_value and curr_main_metric_value != float('inf'):
         return 'best_metric'
+    elif stats.cur_step in (cfg.training.freqs.get('snapshot_steps') or []):
+        # Kept permanently, unlike the rolling snapshot_latest snapshots.
+        return 'step_explicit'
     elif not cfg.training.freqs.snapshot is None and stats.cur_step % cfg.training.freqs.snapshot == 0:
         return 'step'
     elif not cfg.training.freqs.snapshot is None and stats.cur_step == 1:

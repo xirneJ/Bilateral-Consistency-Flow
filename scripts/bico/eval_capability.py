@@ -1,7 +1,11 @@
 """Evaluate directional and interval-consistency capability of a BiCo-Flow expert.
 
-This implements the Stage-3 capability metrics from the BiCo-Flow experiment
-guide on a fixed clean-latent/noise batch:
+PROVISIONAL DRAFT: these are candidate Stage-3 formulas. Before treating the
+numbers as capability evidence, verify the network's output parameterization,
+the sign/time direction of velocity and the trajectory definition against the
+selected original AlphaFlow model. The guide does not freeze these formulas.
+
+The draft works on a fixed clean-latent/noise batch:
 
 * direction cosine: cos(u_hat, v), with v = z1 - z0 on the linear path
 * interval displacement error: ||(t-r) u_hat - (x_t - x_r)|| / (||x_t - x_r|| + eps)

@@ -48,6 +48,9 @@ log_teacher_params_diff: false # For teacher distillation, should we plot the pa
 freqs:
   snapshot: 10_000 # How often to save snapshots
   snapshot_latest: 500 # How often to save the latest snapshot
+  # Explicit successful-update steps whose snapshots must be kept permanently
+  # (e.g. [20000] for a Stage-0/Stage-1 engineering checkpoint).
+  snapshot_steps: []
   save_samples: 5000 # How often to save samples?
   loss_train_commit: 10 # How often to log batch metrics? (in terms of iterations)
   loss_per_sigma: 5_000 # How often to save losses per sigma?

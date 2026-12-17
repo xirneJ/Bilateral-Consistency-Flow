@@ -1,46 +1,136 @@
-# BiCo-Flow paired training
+# BiCo-Flow experiments
 
-BiCo-Flow's two experts are trained as two **independent** official AlphaFlow
-trainer runs. Each run has its own parameters, optimizer and EMA, while both
-runs start from one shared init snapshot and use the same seed, data loader,
-time-sampling distribution, backbone and optimizer. This is the training
-setup described in the BiCo-Flow experiment guide; the inference-time router
-is a later stage and is not implemented here yet.
+BiCo-Flow is a dual-network model built on the official AlphaFlow code. Its two
+experts A and B have independent parameters, optimizers, learning-rate
+schedulers and EMAs, but share one selected official AlphaFlow initialization
+and the same data order, time-sampling configuration, backbone and optimizer.
+The two experts are trained by two independent official trainer invocations, not
+by a custom dual-network trainer. In the first round both experts use a
+controlled Uniform time distribution; this is a BiCo-Flow experimental choice,
+not a claim about the official AlphaFlow sampler.
 
-## Files
+## Official facts verified from code
 
-- `make_init.py` — creates the shared init snapshot in the standard AlphaFlow
-  snapshot format. If `experiments/bico/_shared/ldm_stats.pt` exists (or
-  `--stats-from-ckpt` is passed), the latent normalization buffers are copied
-  from it so both networks use the same normalization as the baseline.
-- `run_pair.py` — creates/reuses the shared init snapshot and launches network
-  A then network B (sequentially) in stable experiment directories.
-- `../../infra/experiments/experiments-bico.yaml` — registry entries for the
-  original schedule (`bico-orig`) and the network A/B schedule candidates
-  (`bico-A1`…`bico-A3`, `bico-B1`…`bico-B3`).
+The following was checked against the official code in this repository and the
+embedded configuration of the released AlphaFlow-B/2 checkpoint.
+
+- Base official code commit: `b0fef77` (official AlphaFlow release).
+- Model/config: official `alphaflow-sigmoid-latentspace-B-2`, target
+  `src.training.networks.LatentDiffusion`, DiT-B/2 (12 blocks, 768 hidden,
+  12 heads), tokenizer resolution `[1, 2, 2]`, time patch `1`; prediction
+  parameterization `precond: alphaflow` (velocity), label dropout `0.0`.
+  This is not AlphaFlow-X/AFX.
+- Official time sampling (not a BiCo default): `time_sampling_fm`,
+  `distrib_t_t_next_mf.time_sampling_mf_t` and
+  `...time_sampling_mf_t_next` all use `logit_norm` with `location=-0.4`,
+  `scale=1.0`; the MF pairing is `minmax`; `ratio_fm` is constant `0.5`.
+  The released B/2 checkpoint's embedded `cfg` confirms these values. The
+  Batch/NFE config is `num_steps: 1`, trajectory and consistency sampling
+  enabled/disabled respectively for evaluation sampling.
+- Alpha schedule: sigmoid from `1.0` to `0` over successful updates
+  `0..400000`, `gamma=25.0`, `clamp_value=0.005`.
+- Official optimizer: `torch.optim.Adam`, `betas=(0.9, 0.95)`,
+  `weight_decay=0.0`, `lr=1e-4`; composite scheduler has 10,000 warmup steps
+  and `final_lr=1e-4`.
+- Official EMA: enabled, half-life 6,931 steps, rampup ratio `0.05` (the
+  trainer emits a warning noting this rampup when fine-tuning from a
+  checkpoint; the original official value is kept in the controlled config).
+- Official training budget: 400,000 updates; official Global Batch 256 with
+  `batch_gpu=32` and 8 GPUs in the released config.
+
+Actual code detail relevant to the alpha control: in `AlphaFlowLoss.forward`,
+`alpha` scales the MF interval as `dt_mf = alpha * (t_mf - t_next_mf)`. It is
+also used as `weight_d = alpha` for the discrete-MF subdivision of the
+adaptive loss weight (`weight = weight_d / (loss_unscaled.detach() + eps)`),
+while FM/continuous samples have weight 1. `loss_total` is the adaptive
+mean-flow squared-error objective; `trajectory_FM` and
+`trajectory_consistency` are returned diagnostic decomposition terms, not a
+separately optimized TFM/TC loss. Do not describe alpha as only a time-span
+scale or as a direct multiplier of the whole total loss without checking this
+code.
+
+## Initialization
+
+The common initialization is the released official AlphaFlow-B/2 velocity
+checkpoint, converted to `net`/`ema` weights:
+
+- server source: `/data/qiangchen/BAF/snapshots/alphaflow-B-2-finetune-init.pt`;
+- source checkpoint embedded `cfg.git_hash`: `430b4dc`;
+- the source is an original AlphaFlow velocity model (`precond: alphaflow`),
+  not AlphaFlow-X and not AFX 0025;
+- source SHA256:
+  `9f7f9f13a872876bd5a610a474eb3b675fd8de2b68b07a2b1449e5d285084d89`.
+
+`prepare_init_from_official.py` verifies the source model/sampling
+configuration against the selected official config and writes a standard
+training snapshot with this repository's current official config plus a
+step-0 training state. It records the source path, source hash, source cfg git
+hash, source model fields and our code commit in
+`<output>.provenance.json`. Both experts and the matched single-network control
+must use this same wrapper file and the same seed.
+
+## Registry entries
+
+- `bico-official` — Stage-0 reference config. Inherits the official
+  `alphaflow-sigmoid-latentspace-B-2`; keeps the actual official
+  logit-normal sampling. Do not apply BiCo's Uniform override to this entry.
+- `bico-base` — BiCo-Flow first-round controlled Uniform base. All A/B
+  schedule candidates inherit this entry.
+- `bico-orig` — Stage-1 baseline (both experts use the original alpha
+  schedule and Uniform sampling).
+- `bico-A1`…`bico-A3`, `bico-B1`…`bico-B3` — Stage-2 alpha-schedule
+  candidates. A/B are labels only; no directional capability is assumed before
+  Stage-3 measurement.
+
+The common overrides use `num_gpus=1`, `batch_size=256`, `batch_gpu=16`, so one
+GPU accumulates 16 micro-batches per update (Global Batch 256). With two
+available cards the same Global Batch would use 8 accumulation rounds. The
+latent validation split is absent in the selected data directory, so
+`src_val=null` and training-time validation/FID metrics are disabled; evaluate
+saved checkpoints offline.
 
 ## Server usage
 
-Run from the repository root with the project environment
-(`env/bin/python`, which is symlinked to the existing training environment on
-the server):
+Run from the repository root with `env/bin/python` while `env` points at the
+training environment:
 
 ```bash
-# stage 1: both networks use the original schedule (C0)
-env/bin/python scripts/bico/run_pair.py --pair C0 --steps 20000 --device 0
+# 1. Convert and verify the selected official initialization.
+env/bin/python scripts/bico/prepare_init_from_official.py \
+  --source /data/qiangchen/BAF/snapshots/alphaflow-B-2-finetune-init.pt \
+  --experiment bico-official \
+  --output experiments/bico/_shared/init-alphaflow-B-2-official.pt
 
-# stage 2: first target-specialization candidate (E1 = A1 + B1)
-env/bin/python scripts/bico/run_pair.py --pair E1 --steps 20000 --device 0
+# 2. Stage 1 mandatory single-network Uniform control.
+env/bin/python scripts/bico/run_single.py \
+  --experiment bico-orig \
+  --name stage1-single-uniform \
+  --init-ckpt experiments/bico/_shared/init-alphaflow-B-2-official.pt \
+  --init-source-commit 430b4dc \
+  --steps 400000 --device 0
+
+# 3. Stage 1 matched dual-network Uniform C0 (same init and seed).
+env/bin/python scripts/bico/run_pair.py --pair C0 \
+  --init-ckpt experiments/bico/_shared/init-alphaflow-B-2-official.pt \
+  --init-source-commit 430b4dc \
+  --steps 400000 --device 0
+
+# 4. Stage 2 candidate pair, e.g. E1 = A1 + B1.
+env/bin/python scripts/bico/run_pair.py --pair E1 \
+  --init-ckpt experiments/bico/_shared/init-alphaflow-B-2-official.pt \
+  --init-source-commit 430b4dc \
+  --steps 20000 --device 0
 ```
 
-`--device` is passed as `CUDA_VISIBLE_DEVICES` for both sequential runs.
-Only one network is trained at a time, so the same card is reused; the other
-card is never touched. Use `--only A` / `--only B` to launch one expert.
+`run_pair.py` trains A then B sequentially on the same card. Use `--only A` or
+`--only B` to run one expert at a time. Re-running the same command with a
+larger `--steps` resumes from the latest whole-state snapshot; use a new
+`--name` for a genuinely different experiment. The manifest records the exact
+experiments, seed, initialization, hash and run directories.
 
-A run can be continued by invoking the same command with a larger `--steps`
-value. The launcher finds the latest whole-state snapshot and resumes from it.
-Use a new `--name` for a genuinely new experiment; the manifest records the
-pair's exact experiment names, seed, init snapshot and run directories.
+The `--init-source-commit` value comes from the source checkpoint's embedded
+`cfg.git_hash`. When no provenance file is available, the manifest still
+records the initialization path and SHA256.
 
 ## Output layout
 
@@ -57,101 +147,40 @@ experiments/bico/<name>/
     ...
 ```
 
-`metrics.jsonl` contains one record per successful optimizer update:
-`global_step`, `samples`, `elapsed_seconds`, `alpha`, `ratio_fm`, `losses`,
-`grad_norm`, `ema_beta`, `lr` and GPU memory. The two JSONL files can be joined
-on `global_step`.
+A single-network run uses `experiments/bico/<name>/output/` instead of
+`network_A`/`network_B`. `metrics.jsonl` contains one record per successful
+optimizer update with `global_step`, samples, elapsed time, alpha, ratio_fm,
+losses, gradient norm, EMA beta, learning rate and GPU memory. The A/B JSONL
+files can be joined on `global_step`.
 
-## Stage-3 capability evaluation
+`freqs.snapshot_steps: [20000]` keeps the 20k engineering checkpoint
+permanently; periodic snapshots are saved every 100k updates and the final
+checkpoint is saved at completion. The rolling `snapshot_latest` file is for
+crash recovery.
 
-`eval_capability.py` evaluates one expert on a fixed clean-latent/noise batch and
-reports, for each interval length `delta_t`:
+## Stage-3 evaluation (provisional)
 
-- direction cosine `cos(u_hat, v)`
-- interval displacement error `||(t-r)u_hat - (x_t-x_r)|| / (||x_t-x_r||+eps)`
-- split consistency error for a midpoint split, using the same network to
-  generate the intermediate state
+`eval_capability.py` implements candidate formulas `cos(u_hat, v)` (direction)
+and an interval-displacement error and a two-step split consistency error. It
+is still provisional: before using these as capability evidence, the output
+parameterization, time direction and trajectory definition must be verified
+against the selected original AlphaFlow model. `eval_component_grads.py`
+computes TFM/TC diagnostic gradient norms using the official loss; it is not a
+separate training objective. `eval_pair.py` only orchestrates these drafts.
+FID is produced by a separate sampling/metric pipeline.
 
-Use the same `--batch-cache` file for both experts so the results are directly
-comparable; the cache is created on first use. EMA weights are used by default;
-pass `--use-net` to evaluate the raw network weights. FID is produced by the
-separate sampling/metric pipeline, not by this script.
+## Important limits
 
-```bash
-env/bin/python scripts/bico/eval_capability.py \
-  --ckpt experiments/bico/C0/network_A/output/snapshot-00020000.pt \
-  --out experiments/bico/C0/network_A/eval_capability_20k.json \
-  --batch-cache experiments/bico/_shared/eval_batch.pt \
-  --device 0
-```
-
-## Stage-2 TFM/TC gradient diagnostics
-
-`eval_component_grads.py` computes, on one fixed eval batch and fixed random
-draw, the gradient norms of the two unweighted diagnostics returned by
-`AlphaFlowLoss` (`trajectory_FM` and `trajectory_consistency`), the norm of
-their sum, and the cosine between the two full gradient vectors. It also
-records the loss values, alpha and ratio_fm at the chosen schedule step.
-
-```bash
-env/bin/python scripts/bico/eval_component_grads.py \
-  --ckpt experiments/bico/E1/network_A/output/snapshot-00100000.pt \
-  --out experiments/bico/E1/network_A/grads_100k.json \
-  --batch-cache experiments/bico/_shared/eval_batch.pt \
-  --device 0 --step 100000
-```
-
-These are diagnostics, not a separately optimized TFM/TC training objective:
-the trainer optimizes the adaptive MeanFlow loss. Use the same seed, cache and
-step when comparing checkpoints or networks.
-
-## Pair-level evaluation
-
-`eval_pair.py` runs the capability and component-gradient diagnostics for both
-network A and network B at one common checkpoint step, using the same batch
-cache, and writes a side-by-side `pair_summary.json` plus the individual JSON
-reports under `experiments/bico/<pair>/evals/stepNNNNNNNN/`. The default device
-is CPU so evaluation can run without taking the training GPU:
-
-```bash
-env/bin/python scripts/bico/eval_pair.py --pair-name C0 --step 20000 --device cpu
-```
-
-Use `--no-grads` or `--no-capability` to skip one part. The summary includes
-per-`delta_t` A/B differences, component-gradient comparisons, and the last
-training-metrics record at or before the selected step. FID is still produced
-by the separate sampling/metric pipeline.
-
-## Verified implementation notes
-
-- `AlphaFlowLoss` samples `t`, `r` and the mean-flow step `dt = alpha * (t-r)`;
-  `loss_total` is the adaptive MeanFlow objective. `loss_tfm` and `loss_tc`
-  are the decomposition diagnostics, not a separately optimized TFM/TC loss.
-  `loss_tc` is signed and can be numerically small or negative; compare its
-  gradient contribution, not just its scalar value.
-- `alpha` is not a direct loss weight: it scales the MF interval `dt`. The
-  schedule is evaluated against each network's own successful optimizer
-  updates (the `cur_step` coordinate).
-- For the first round, following the guide, all three time samplers (FM `t`,
-  MF `t`, MF `t_next`) are configured as Uniform on `[0, 1]`; the original
-  `minmax` pairing of the two MF samples is retained. `ratio_fm=0.5`.
-- The latent normalization buffers are copied from the existing AlphaFlow-X
-  baseline checkpoint into the shared init snapshot, so A/B and the baseline
-  use identical latent statistics.
-
-## Important notes
-
-- The current implementation uses one GPU and sequential A/B runs. With
-  `batch_size=256` and `batch_gpu=16`, each optimizer update accumulates 16
-  micro-batches; the global batch per update matches the baseline.
-- The guide's 20k runs are engineering/plumbing checks. Because all candidate
-  schedules are still close to `alpha=1` at 20k, meaningful capability
-  separation is expected only at longer horizons (roughly 100k+ for the
-  proposed schedules).
-- The official trainer's checkpoint contains a whole-state snapshot. The
-  guide's split `model.pt`/`optimizer.pt`/`ema.pt`/`scheduler.pt` layout is not
-  produced; use the standard snapshots for now.
-- Strict RNG/data-iterator restoration on resume is not yet implemented in the
-  upstream trainer. Both A and B are always resumed from the same completed
-  step with the same seed, so they remain aligned to each other, but a resumed
-  run is not byte-identical to an uninterrupted run.
+- Current executed jobs use one GPU only; the other card is not touched.
+- Training-time metrics are disabled because the latent validation split is
+  not present. Checkpoints must be evaluated offline against the official
+  protocol.
+- The upstream trainer saves the model, EMA, optimizer, LR scheduler,
+  dataloader state (when supported) and training stats in each whole-state
+  snapshot, but does not yet save/restore Python/NumPy/Torch CPU/CUDA RNG state.
+  Strict bit-identical resume with RNG restoration is therefore not yet
+  implemented; do not claim it as byte-exact until that is added.
+- The source checkpoint's embedded config points to `/lssd/alphaflow`; training
+  uses this repository's current config, and the wrapper stores the current
+  config. Stage-0 reference evaluation should use the wrapper (official
+  sampling) rather than the raw source checkpoint's stale paths.

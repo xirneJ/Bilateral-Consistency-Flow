@@ -1,6 +1,9 @@
-"""Run capability and component-gradient diagnostics for both experts of a pair.
+"""Run provisional capability and component-gradient diagnostics for both experts.
 
-This is a thin orchestration layer over ``eval_capability.py`` and
+The capability reports are candidate Stage-3 formulas and remain provisional
+until the output parameterization, time direction and trajectory definition
+have been verified against the selected original AlphaFlow model. This is a
+thin orchestration layer over ``eval_capability.py`` and
 ``eval_component_grads.py``. It locates the matching step for network A and
 network B, uses one shared fixed batch cache, and writes a side-by-side JSON
 summary under ``experiments/bico/<pair>/evals/stepNNNNNNNN/``.
