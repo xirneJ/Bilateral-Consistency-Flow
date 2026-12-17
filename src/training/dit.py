@@ -23,6 +23,7 @@ class SiTBlock(nn.Module):
         enable_layernorm_kernel: bool=False,
         mlp_module: nn.Module=Mlp,
         attn_module: nn.Module=Attention,
+        enable_flashattn: bool=False,
         **block_kwargs
     ):
         super().__init__()
@@ -34,6 +35,13 @@ class SiTBlock(nn.Module):
             qkv_bias=True,
             qk_norm=qk_norm
         )
+        # timm's Attention enables fused SDPA based on a global heuristic and
+        # has no constructor switch in some versions.  The alpha-Flow config
+        # explicitly sets block.enable_flashattn=false; honour it here because
+        # forward-mode JVP (used by the native MeanFlow branch) cannot
+        # differentiate through the fused flash kernel.
+        if hasattr(self.attn, 'fused_attn'):
+            self.attn.fused_attn = bool(enable_flashattn)
         self.norm2 = construct_norm_layer(norm_type, hidden_size, affine=not modulate, **norm_kwargs)
         self.mlp = mlp_module(in_features=hidden_size, hidden_features=int(hidden_size * mlp_ratio), act_layer=approx_gelu, drop=0)
         self.adaLN_modulation = nn.Sequential(
@@ -118,7 +126,8 @@ class SiT(nn.Module):
         self._build_posenc()
 
         self.blocks = nn.ModuleList([
-            SiTBlock(self.cfg.dim, self.num_heads, mlp_ratio=self.cfg.mlp_ratio, qk_norm=False) for _ in range(self.cfg.num_blocks)
+            SiTBlock(self.cfg.dim, self.num_heads, mlp_ratio=self.cfg.mlp_ratio, qk_norm=False,
+                     enable_flashattn=bool(self.cfg.block.get('enable_flashattn', False))) for _ in range(self.cfg.num_blocks)
         ])
         self.final_layer = FinalLayer(self.cfg.dim, self.patch_size, self.out_channels)
         self.initialize_weights()
