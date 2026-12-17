@@ -628,17 +628,36 @@ def run_bico_training(cfg: EasyDict) -> None:
 
     # Always leave a final complete snapshot.
     final_path = save_checkpoint(global_state, global_state['n_sampled'])
-    _write_jsonl(event_log_path, {
+    p_a_theory = (
+        (1.0 - float(cfg.bico.q_diag)) * (1.0 - float(cfg.bico.tau_train)) ** 2
+        if mode == 'dual' else None
+    )
+    final_summary = {
         'event': 'run_end',
         'n_sampled': global_state['n_sampled'],
         'target_samples': target_samples,
+        'global_budget': float(cfg.bico.global_budget),
+        'reference_batch': int(cfg.bico.reference_batch),
+        'expert_batch': int(cfg.bico.expert_batch),
         'routed': global_state['routed'],
         'discarded': global_state['discarded'],
+        'diag_routed_B': int(global_state.get('diag_routed_B', 0)),
+        'q_diag': float(cfg.bico.q_diag),
+        'tau_train': None if cfg.bico.tau_train is None else float(cfg.bico.tau_train),
+        'p_a_theory': p_a_theory,
+        'p_b_theory': (1.0 - p_a_theory) if p_a_theory is not None else None,
+        'p_a_actual': (global_state['routed']['A'] / max(1, global_state['n_sampled']) if mode == 'dual' else None),
+        'p_b_actual': (global_state['routed']['B'] / max(1, global_state['n_sampled']) if mode == 'dual' else None),
         'k': {name: exp.k for name, exp in experts.items()},
+        'alpha': {name: alpha_value(exp) for name, exp in experts.items()},
         'buffer_len': {name: len(exp.buffer) for name, exp in experts.items()},
         'checkpoint': str(final_path),
         'time': time.time(),
         'init': init_info,
-    })
+    }
+    # The guide requires final N_A/N_B, K_A/K_B, P_A/P_B and the B boundary
+    # count even when a short engineering budget never reaches log_every.
+    _write_jsonl(global_log_path, final_summary)
+    _write_jsonl(event_log_path, final_summary)
     print(f'[BiCo V3] Done. N_sampled={global_state["n_sampled"]} target={target_samples} '
           f'K={[experts[n].k for n in experts]} checkpoint={final_path}', flush=True)
