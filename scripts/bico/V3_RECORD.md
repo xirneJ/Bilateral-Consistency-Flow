@@ -142,6 +142,8 @@ raw-delta task routing. No new training was launched by the code agent.
   showed 1,230 update records, zero non-finite metric values, a valid K
   sequence and monotonic N.  Synthetic-log tests cover both a healthy
   resumed-style record and detection of NaN, K gaps and decreasing N.
+  `scripts/bico/stage2_report.py` renders the read-only Markdown comparison for
+  the 25K stop/report decision.
 - The routing/assignment step was factored into `src/bico/assignment.py` and
   the trainer now calls it.  New CPU tests exercise raw-delta ownership and
   frozen-expert discard/no-reassignment directly against that function.
