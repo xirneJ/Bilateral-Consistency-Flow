@@ -280,10 +280,12 @@ python -m unittest tests.test_bico_v3_core tests.test_bico_v3_router \
 The trainer-contract and launcher tests import the full training stack and are
 skipped in a minimal local developer environment; on the training server they
 run the real `_optimizer_update` and the real resume-config persistence path.
-The trainer test verifies that one expert's step leaves the other expert's
-parameters, EMA, optimizer state and K untouched.  The launcher tests verify
-that merged resume controls are written to the active config, the old config is
-archived, and `print_only` remains side-effect free.
+The trainer tests verify that one expert's step leaves the other expert's
+parameters, EMA, optimizer state and K untouched, and that the freeze control
+file marks an expert frozen, discards only its buffered samples once, and logs
+the event.  The launcher tests verify that merged resume controls are written
+to the active config, the old config is archived, and `print_only` remains
+side-effect free.
 
 They cover p0 shape/diagonal split, raw-delta routing, all-boundary-to-B,
 single-buffer ownership, frozen-expert discard/no-reassignment (the actual

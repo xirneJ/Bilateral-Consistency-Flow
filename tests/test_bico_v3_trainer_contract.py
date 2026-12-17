@@ -8,7 +8,11 @@ expert's parameters, EMA, optimizer state, or successful-update counter.
 from __future__ import annotations
 
 import copy
+import json
+import tempfile
 import unittest
+from pathlib import Path
+from types import SimpleNamespace
 
 import torch
 
@@ -16,10 +20,15 @@ from src.bico.buffers import ExpertBuffer
 from src.structs import EasyDict, LossPhase, Nets, Optimizers, TensorGroup
 
 try:
-    from src.bico.trainer import Expert, _optimizer_update
+    from src.bico.trainer import (
+        Expert,
+        _apply_frozen,
+        _freeze_controls,
+        _optimizer_update,
+    )
     _TRAINER_IMPORT_ERROR = None
 except Exception as exc:  # pragma: no cover - depends on installed extras
-    Expert = _optimizer_update = None
+    Expert = _optimizer_update = _apply_frozen = _freeze_controls = None
     _TRAINER_IMPORT_ERROR = exc
 
 
@@ -89,6 +98,41 @@ class TrainerContractTests(unittest.TestCase):
         self.assertTrue(any(not torch.equal(p, p0) for p, p0 in zip(net_a.parameters(), a_net_before)))
         self.assertTrue(all(torch.equal(p, p0) for p, p0 in zip(net_b.parameters(), b_net_before)))
         self.assertTrue(all(torch.equal(p, p0) for p, p0 in zip(ema_b.parameters(), b_ema_before)))
+
+    def test_freeze_control_file_and_apply_discards_buffer(self):
+        with tempfile.TemporaryDirectory(prefix='bico_freeze_test_') as root:
+            control = Path(root) / 'bico_freeze.json'
+            flags = _freeze_controls(control)
+            self.assertEqual(flags, {'A': False, 'B': False, 'single': False})
+            self.assertTrue(control.is_file())
+            control.write_text(json.dumps({'A': True, 'B': False}), encoding='utf-8')
+            flags = _freeze_controls(control)
+            self.assertTrue(flags['A'])
+            self.assertFalse(flags['B'])
+
+            x = torch.zeros(2, 1, 1, 1)
+            cond = TensorGroup(label=torch.arange(2))
+            t = torch.tensor([0.4, 0.2])
+            r = torch.tensor([0.4, 0.2])
+            buf = ExpertBuffer(capacity=4)
+            buf.append(x, cond, t, r, t == r)
+            experts = {
+                'A': SimpleNamespace(buffer=buf, frozen=False),
+                'B': SimpleNamespace(buffer=ExpertBuffer(capacity=4), frozen=False),
+            }
+            event_path = Path(root) / 'events.jsonl'
+            cleared = _apply_frozen(experts, flags, event_path, now=123.0)
+            self.assertEqual(cleared, {'A': 2})
+            self.assertTrue(experts['A'].frozen)
+            self.assertEqual(len(experts['A'].buffer), 0)
+            self.assertFalse(experts['B'].frozen)
+            events = [json.loads(line) for line in event_path.read_text(encoding='utf-8').splitlines() if line]
+            self.assertEqual(events[-1]['event'], 'freeze')
+            self.assertEqual(events[-1]['discarded_buffer'], 2)
+            # A second call must not discard or log the same buffer again.
+            self.assertEqual(_apply_frozen(experts, flags, event_path, now=124.0), {})
+            again = [json.loads(line) for line in event_path.read_text(encoding='utf-8').splitlines() if line]
+            self.assertEqual(len(again), 1)
 
 
 if __name__ == '__main__':

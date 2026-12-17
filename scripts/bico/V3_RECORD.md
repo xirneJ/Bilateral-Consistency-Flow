@@ -145,4 +145,7 @@ raw-delta task routing. No new training was launched by the code agent.
   training imports are unavailable).
 - Launcher regression tests run the new same-directory resume persistence path
   against a temporary experiment config and pass on the training server,
-  including the `print_only` no-side-effect case.  The suite is now 23 tests.
+  including the `print_only` no-side-effect case.
+- The trainer-contract suite also exercises the external freeze control file
+  and `_apply_frozen`: a freeze marks the expert frozen, clears/discards its
+  buffered samples once, and logs the event.  The suite is now 24 tests.
