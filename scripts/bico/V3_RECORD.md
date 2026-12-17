@@ -148,4 +148,7 @@ raw-delta task routing. No new training was launched by the code agent.
   including the `print_only` no-side-effect case.
 - The trainer-contract suite also exercises the external freeze control file
   and `_apply_frozen`: a freeze marks the expert frozen, clears/discards its
-  buffered samples once, and logs the event.  The suite is now 24 tests.
+  buffered samples once, and logs the event.  A further server test round-trips
+  a real `_make_snapshot` through `_save_snapshot`/`_load_latest_snapshot` and
+  checks both experts' optimizer state, K, buffers and RNG.  The suite is now
+  25 tests.

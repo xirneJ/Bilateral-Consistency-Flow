@@ -24,11 +24,15 @@ try:
         Expert,
         _apply_frozen,
         _freeze_controls,
+        _load_latest_snapshot,
+        _make_snapshot,
         _optimizer_update,
+        _save_snapshot,
     )
     _TRAINER_IMPORT_ERROR = None
 except Exception as exc:  # pragma: no cover - depends on installed extras
     Expert = _optimizer_update = _apply_frozen = _freeze_controls = None
+    _make_snapshot = _save_snapshot = _load_latest_snapshot = None
     _TRAINER_IMPORT_ERROR = exc
 
 
@@ -133,6 +137,83 @@ class TrainerContractTests(unittest.TestCase):
             self.assertEqual(_apply_frozen(experts, flags, event_path, now=124.0), {})
             again = [json.loads(line) for line in event_path.read_text(encoding='utf-8').splitlines() if line]
             self.assertEqual(len(again), 1)
+
+    def test_snapshot_save_restore_contains_complete_expert_state(self):
+        torch.manual_seed(77)
+        cfg = EasyDict(
+            dataset=EasyDict(batch_gpu=2),
+            training=EasyDict(grad_nan_to_num=False),
+            model=EasyDict(
+                grad_clip=EasyDict(norm=None),
+                ema_halflife_steps=10.0,
+                ema_rampup_ratio=None,
+            ),
+            bico=EasyDict(
+                mode='dual', q_diag=0.5, tau_train=0.3,
+                reference_batch=256, expert_batch=4,
+            ),
+        )
+        batch = {
+            'x': torch.randn(4, 2),
+            'cond': TensorGroup(label=torch.arange(4)),
+            't': torch.rand(4),
+            'r': torch.rand(4),
+            'is_diag': torch.tensor([True, False, True, False]),
+        }
+        net_a = torch.nn.Linear(2, 1)
+        net_b = torch.nn.Linear(2, 1)
+        ema_a = copy.deepcopy(net_a)
+        ema_b = copy.deepcopy(net_b)
+        opt_a = torch.optim.Adam(net_a.parameters(), lr=1e-2)
+        opt_b = torch.optim.Adam(net_b.parameters(), lr=1e-2)
+        exp_a = Expert(
+            'A', Nets(net_a, ema_a), Optimizers(opt_a, None, None), ExpertBuffer(capacity=4)
+        )
+        exp_b = Expert(
+            'B', Nets(net_b, ema_b), Optimizers(opt_b, None, None), ExpertBuffer(capacity=4)
+        )
+        _optimizer_update(cfg, exp_a, _FakeLoss(), torch.device('cpu'), batch, alpha=0.0)
+        exp_a.buffer.append(batch['x'], batch['cond'], batch['t'], batch['r'], batch['is_diag'])
+        exp_b.buffer.append(batch['x'], batch['cond'], batch['t'], batch['r'], batch['is_diag'])
+
+        global_state = {
+            'n_sampled': 8,
+            'routed': {'A': 2, 'B': 6},
+            'discarded': {'A': 0, 'B': 0},
+            'diag_routed_B': 2,
+        }
+        snapshot = _make_snapshot(
+            {'A': exp_a, 'B': exp_b}, global_state, cfg,
+            target_samples=8, data_consumed=8,
+        )
+        self.assertEqual(snapshot['bico_version'], 3)
+        self.assertEqual(snapshot['mode'], 'dual')
+        self.assertEqual(snapshot['data_consumed'], 8)
+        self.assertEqual(snapshot['experts']['A']['k'], 1)
+        self.assertEqual(snapshot['experts']['B']['k'], 0)
+        self.assertTrue(bool(snapshot['experts']['A']['optimizer']['state']))
+        self.assertFalse(bool(snapshot['experts']['B']['optimizer']['state']))
+        self.assertIn('rng', snapshot)
+        self.assertIn('cfg', snapshot)
+
+        with tempfile.TemporaryDirectory(prefix='bico_snapshot_test_') as root:
+            output = Path(root) / 'output'
+            path = output / 'bico-snapshot-000000008.pt'
+            latest = output / 'bico-latest.txt'
+            _save_snapshot(path, snapshot, latest)
+            loaded_latest = _load_latest_snapshot(output, explicit=None)
+            loaded_explicit = _load_latest_snapshot(output, explicit=str(path))
+            self.assertIsNotNone(loaded_latest)
+            self.assertIsNotNone(loaded_explicit)
+            for loaded in (loaded_latest, loaded_explicit):
+                self.assertEqual(loaded['data_consumed'], 8)
+                self.assertEqual(loaded['experts']['A']['k'], 1)
+                self.assertEqual(loaded['experts']['B']['k'], 0)
+                self.assertTrue(bool(loaded['experts']['A']['optimizer']['state']))
+                self.assertEqual(loaded['experts']['A']['buffer']['capacity'], 4)
+                self.assertEqual(len(loaded['experts']['A']['buffer']['samples']), 4)
+                self.assertEqual(len(loaded['experts']['B']['buffer']['samples']), 4)
+                self.assertEqual(loaded['rng']['torch'].shape, snapshot['rng']['torch'].shape)
 
 
 if __name__ == '__main__':
