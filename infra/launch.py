@@ -5,6 +5,7 @@ From a brief experiment description, generates a full experiment config, the tra
 # import sys; sys.path.extend(['..', '.', 'src'])
 import os
 import socket
+import shutil
 import argparse
 from typing import Callable
 
@@ -134,8 +135,20 @@ def maybe_update_cfg_with_existing_exp(cfg, is_running_from_scratch: bool) -> Om
         ):
             if key in cfg_new.bico:
                 cfg_old.bico[key] = cfg_new.bico[key]
-    cfg_old.cfg_save_path = maybe_increment_filename(cfg_old.cfg_save_path)
+    original_cfg_path = cfg_new.cfg_save_path
+    archived_cfg_path = maybe_increment_filename(original_cfg_path)
+    cfg_old.cfg_save_path = archived_cfg_path
     cfg_old.training_cmd_save_path = maybe_increment_filename(cfg_old.training_cmd_save_path)
+
+    # src/train.py loads experiment_config.yaml by its fixed Hydra config name.
+    # Persist the merged resume controls there as well as keeping the previous
+    # config under the incremented archive name.  Without this, a resumed G
+    # extension (or a training.max_steps extension) would never reach the
+    # process that Hydra starts.  print_only is kept side-effect free.
+    if not cfg_new.get('print_only', False):
+        shutil.copyfile(original_cfg_path, archived_cfg_path)
+        with open(original_cfg_path, 'w') as f:
+            OmegaConf.save(config=cfg_old, f=f)
 
     return cfg_old
 

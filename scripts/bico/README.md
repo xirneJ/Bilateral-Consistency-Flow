@@ -120,8 +120,14 @@ the snapshot.  The old snapshot's `bico-latest.txt` is not used from the new
 directory; the explicit checkpoint path is authoritative.  The new experiment
 keeps the same K_A/K_B continuation (no reset), which was smoke-tested with a
 C2 G=4 -> G=5 resume.  The V3 trainer itself supports this complete-state
-resume; the official launcher's same-directory G-update path should not be
-relied on without rewriting the experiment config it loads.
+resume.
+
+The launcher now persists merged resume controls (including `bico.global_budget`
+and `training.max_steps`) into the `experiment_config.yaml` that Hydra starts,
+while preserving the previous config under the next numbered filename.  A
+same-directory G extension is therefore supported; the fresh-directory explicit
+resume above remains the recommended way to keep each extension stage as a
+separate experiment record.
 
 The trainer is intentionally single-process/single-GPU in this implementation.
 It asserts `num_gpus=1`; it does not implement DDP or multi-rank buffer
