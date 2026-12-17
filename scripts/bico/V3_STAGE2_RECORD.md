@@ -42,8 +42,9 @@ Expected `P_A = (1-q_diag)*(1-tau_train)^2` under the Uniform common p0.
   `experiments/0007-imagenet_folder_dit_v3-stage2-t1-G25000-1fbe8ca-dirty`
 - `-dirty` marker: at launch the repository had untracked scratch `outputs/`
   from the generation smoke; the training code copied is commit `1fbe8ca`.
-- Last checked progress (2026-12-17 20:10 local): T1 is running; the queue
-  process remains alive.  `N_sampled=434,176`, `K_A=212`, `K_B=1483`;
+- Last checked progress (2026-12-17 20:11 local): T1 is running; the queue
+  process remains alive.  Latest global: `N_sampled=434,176`, `K_A=212`,
+  `K_B=1483`; latest expert update: `N_sampled=441,952`, `K_B=1510`.
   `P_A` is about 0.1253 (theory 0.125).
 - Health scan at the earlier checkpoint: 1,230 update records, zero non-finite
   loss/gradient/LR values, valid per-expert K sequences, monotonic
