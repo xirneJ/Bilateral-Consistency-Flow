@@ -125,7 +125,9 @@ def _alpha_cfg(cfg: EasyDict, name: str) -> EasyDict:
     elif name == 'B':
         custom = cfg.bico.get('alpha_b')
     else:
-        custom = cfg.bico.get('alpha_a')
+        # The single-expert C1 control has no A/B split; it must use the
+        # common loss.alpha schedule rather than an unrelated alpha_a.
+        custom = None
     return custom if custom is not None else cfg.loss.alpha
 
 

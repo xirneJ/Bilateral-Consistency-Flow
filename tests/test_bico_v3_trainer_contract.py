@@ -22,6 +22,7 @@ from src.structs import EasyDict, LossPhase, Nets, Optimizers, TensorGroup
 try:
     from src.bico.trainer import (
         Expert,
+        _alpha_cfg,
         _apply_frozen,
         _freeze_controls,
         _load_latest_snapshot,
@@ -32,7 +33,7 @@ try:
     _TRAINER_IMPORT_ERROR = None
 except Exception as exc:  # pragma: no cover - depends on installed extras
     Expert = _optimizer_update = _apply_frozen = _freeze_controls = None
-    _make_snapshot = _save_snapshot = _load_latest_snapshot = None
+    _make_snapshot = _save_snapshot = _load_latest_snapshot = _alpha_cfg = None
     _TRAINER_IMPORT_ERROR = exc
 
 
@@ -53,6 +54,23 @@ class _FakeLoss:
     f'training stack unavailable: {_TRAINER_IMPORT_ERROR}',
 )
 class TrainerContractTests(unittest.TestCase):
+    def test_per_expert_alpha_schedule_selection(self):
+        base = EasyDict(
+            scheduler='constant', initial_value=0.0, end_value=0.0,
+            change_init_steps=0, change_end_steps=0, gamma=1.0,
+            clamp_value=0.0, discrete_training=False, up_clamp_value=None,
+        )
+        a = EasyDict(base, initial_value=0.005, end_value=0.005)
+        b = EasyDict(base, initial_value=0.01, end_value=0.01)
+        cfg = EasyDict(loss=EasyDict(alpha=base), bico=EasyDict(alpha_a=a, alpha_b=b))
+        self.assertIs(_alpha_cfg(cfg, 'A'), a)
+        self.assertIs(_alpha_cfg(cfg, 'B'), b)
+        self.assertIs(_alpha_cfg(cfg, 'S'), base)
+        cfg.bico.alpha_a = None
+        cfg.bico.alpha_b = None
+        self.assertIs(_alpha_cfg(cfg, 'A'), base)
+        self.assertIs(_alpha_cfg(cfg, 'B'), base)
+
     def test_update_one_expert_leaves_other_optimizer_ema_and_k_untouched(self):
         torch.manual_seed(123)
         cfg = EasyDict(

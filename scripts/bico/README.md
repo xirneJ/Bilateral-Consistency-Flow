@@ -298,11 +298,13 @@ The trainer-contract and launcher tests import the full training stack and are
 skipped in a minimal local developer environment; on the training server they
 run the real `_optimizer_update` and the real resume-config persistence path.
 The trainer tests verify that one expert's step leaves the other expert's
-parameters, EMA, optimizer state and K untouched; that the freeze control file
-marks an expert frozen, discards only its buffered samples once, and logs the
-event; and that `_make_snapshot`/`_save_snapshot`/`_load_latest_snapshot`
-round-trip both experts' net, EMA, optimizer, K, buffers and RNG state plus the
-global counters and consumed-data count.  The launcher tests verify that merged
+parameters, EMA, optimizer state and K untouched; that per-expert alpha
+selection uses `alpha_a`/`alpha_b` for A/B and the common `loss.alpha` for the
+single C1 control; that the freeze control file marks an expert frozen,
+discards only its buffered samples once, and logs the event; and that
+`_make_snapshot`/`_save_snapshot`/`_load_latest_snapshot` round-trip both
+experts' net, EMA, optimizer, K, buffers and RNG state plus the global
+counters and consumed-data count.  The launcher tests verify that merged
 resume controls are written to the active config, the old config is archived,
 and `print_only` remains side-effect free.
 

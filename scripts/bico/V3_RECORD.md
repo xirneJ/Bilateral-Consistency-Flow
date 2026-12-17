@@ -161,5 +161,8 @@ raw-delta task routing. No new training was launched by the code agent.
   and `_apply_frozen`: a freeze marks the expert frozen, clears/discards its
   buffered samples once, and logs the event.  A further server test round-trips
   a real `_make_snapshot` through `_save_snapshot`/`_load_latest_snapshot` and
-  checks both experts' optimizer state, K, buffers and RNG.  The suite is now
-  27 tests, including synthetic-log tests for the summary health scan.
+  checks both experts' optimizer state, K, buffers and RNG.  A per-expert alpha
+  selection test caught and fixed a single-control bug: `_alpha_cfg('S')`
+  previously fell back to `alpha_a`; C1 now uses the common `loss.alpha`.
+  The suite is now 28 tests, including synthetic-log tests for the summary
+  health scan.
