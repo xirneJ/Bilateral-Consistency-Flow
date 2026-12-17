@@ -35,6 +35,9 @@ if str(SCRIPT_DIR) not in sys.path:
 
 from common import REPO_ROOT, atomic_write_json, git_commit, sha256_file, utc_now  # noqa: E402
 
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+
 
 def build_cfg(experiment: str):
     """Compose the resolved experiment configuration (same path as training)."""
