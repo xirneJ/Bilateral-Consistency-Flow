@@ -25,10 +25,11 @@ from typing import Any, Optional
 import numpy as np
 import torch
 
+from src.bico.assignment import assign_samples
 from src.bico.buffers import ExpertBuffer
 from src.bico.data_stream import make_resumable_dataloader
 from src.bico.ema import update_ema
-from src.bico.sampling import route_by_raw_delta, sample_shared_p0
+from src.bico.sampling import sample_shared_p0
 from src.data import Data, construct_inputs_from_batch
 from src.structs import EasyDict, LossPhase, Nets, Optimizers
 from src.training import network_utils
@@ -567,29 +568,11 @@ def run_bico_training(cfg: EasyDict) -> None:
             offdiag_scale=float(p0_cfg.get('offdiag_scale', 1.0)),
             offdiag_eps=float(p0_cfg.get('offdiag_eps', 0.0)),
         )
-        if mode == 'single':
-            exp = experts['S']
-            global_state['routed']['S'] += b
-            if exp.frozen:
-                global_state['discarded']['S'] += b
-            else:
-                exp.buffer.append(x, cond, t, r, is_diag)
-        else:
-            a_mask = route_by_raw_delta(t, r, float(cfg.bico.tau_train))
-            b_mask = ~a_mask
-            if int(a_mask.sum().item()):
-                global_state['routed']['A'] += int(a_mask.sum().item())
-                if experts['A'].frozen:
-                    global_state['discarded']['A'] += int(a_mask.sum().item())
-                else:
-                    experts['A'].buffer.append(x[a_mask], cond[a_mask], t[a_mask], r[a_mask], is_diag[a_mask])
-            if int(b_mask.sum().item()):
-                global_state['routed']['B'] += int(b_mask.sum().item())
-                global_state['diag_routed_B'] += int(is_diag[b_mask].sum().item())
-                if experts['B'].frozen:
-                    global_state['discarded']['B'] += int(b_mask.sum().item())
-                else:
-                    experts['B'].buffer.append(x[b_mask], cond[b_mask], t[b_mask], r[b_mask], is_diag[b_mask])
+        assign_samples(
+            experts, global_state, x, cond, t, r, is_diag,
+            tau_train=float(cfg.bico.tau_train) if mode != 'single' else 0.0,
+            mode=mode,
+        )
 
         # Execute any expert whose buffer reached the fixed effective batch.
         for name, exp in experts.items():

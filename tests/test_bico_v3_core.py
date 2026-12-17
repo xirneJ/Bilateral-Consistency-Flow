@@ -6,10 +6,12 @@ limited to the deterministic/structural parts of the V3 contract.
 from __future__ import annotations
 
 import unittest
+from types import SimpleNamespace
 
 import torch
 from torch.utils.data import TensorDataset
 
+from src.bico.assignment import assign_samples
 from src.bico.buffers import ExpertBuffer
 from src.bico.data_stream import ResumableInfiniteSampler, make_resumable_dataloader
 from src.bico.ema import update_ema
@@ -130,6 +132,78 @@ class BufferTests(unittest.TestCase):
         self.assertEqual(len(restored), 2)
         self.assertEqual(restored.assigned, 2)
         self.assertTrue(torch.equal(restored.samples[0].x, x[0:1]))
+
+
+class AssignmentTests(unittest.TestCase):
+    def _state(self):
+        return {
+            'routed': {'A': 0, 'B': 0, 'S': 0},
+            'discarded': {'A': 0, 'B': 0, 'S': 0},
+            'diag_routed_B': 0,
+        }
+
+    def _inputs(self):
+        x = torch.arange(6, dtype=torch.float32).reshape(6, 1, 1, 1)
+        cond = TensorGroup(label=torch.arange(6))
+        t = torch.tensor([0.9, 0.4, 0.2, 0.7, 0.5, 0.1])
+        r = torch.tensor([0.1, 0.4, 0.2, 0.3, 0.5, 0.1])
+        return x, cond, t, r, t == r
+
+    @staticmethod
+    def _labels(buf):
+        return [int(s.cond.label.item()) for s in buf.samples]
+
+    def test_dual_ownership_and_boundary(self):
+        x, cond, t, r, is_diag = self._inputs()
+        experts = {
+            'A': SimpleNamespace(buffer=ExpertBuffer(capacity=8), frozen=False),
+            'B': SimpleNamespace(buffer=ExpertBuffer(capacity=8), frozen=False),
+        }
+        state = self._state()
+        assign_samples(experts, state, x, cond, t, r, is_diag, tau_train=0.3, mode='dual')
+        self.assertEqual(self._labels(experts['A'].buffer), [0, 3])
+        self.assertEqual(self._labels(experts['B'].buffer), [1, 2, 4, 5])
+        self.assertEqual(state['routed'], {'A': 2, 'B': 4, 'S': 0})
+        self.assertEqual(state['diag_routed_B'], 4)
+        self.assertFalse(set(self._labels(experts['A'].buffer)) & set(self._labels(experts['B'].buffer)))
+
+    def test_frozen_expert_discards_without_reassignment(self):
+        x, cond, t, r, is_diag = self._inputs()
+        experts = {
+            'A': SimpleNamespace(buffer=ExpertBuffer(capacity=8), frozen=True),
+            'B': SimpleNamespace(buffer=ExpertBuffer(capacity=8), frozen=False),
+        }
+        state = self._state()
+        assign_samples(experts, state, x, cond, t, r, is_diag, tau_train=0.3, mode='dual')
+        # A's routed samples are discarded, never copied into B.
+        self.assertEqual(len(experts['A'].buffer), 0)
+        self.assertEqual(self._labels(experts['B'].buffer), [1, 2, 4, 5])
+        self.assertEqual(state['discarded']['A'], 2)
+        self.assertEqual(state['discarded']['B'], 0)
+        self.assertEqual(state['routed']['A'], 2)
+        self.assertEqual(state['diag_routed_B'], 4)
+
+    def test_both_frozen_still_counts_boundaries(self):
+        x, cond, t, r, is_diag = self._inputs()
+        experts = {
+            'A': SimpleNamespace(buffer=ExpertBuffer(capacity=8), frozen=True),
+            'B': SimpleNamespace(buffer=ExpertBuffer(capacity=8), frozen=True),
+        }
+        state = self._state()
+        assign_samples(experts, state, x, cond, t, r, is_diag, tau_train=0.3, mode='dual')
+        self.assertEqual(len(experts['A'].buffer), 0)
+        self.assertEqual(len(experts['B'].buffer), 0)
+        self.assertEqual(state['discarded'], {'A': 2, 'B': 4, 'S': 0})
+        self.assertEqual(state['diag_routed_B'], 4)
+
+    def test_single_mode_freeze_discards(self):
+        x, cond, t, r, is_diag = self._inputs()
+        experts = {'S': SimpleNamespace(buffer=ExpertBuffer(capacity=8), frozen=True)}
+        state = self._state()
+        assign_samples(experts, state, x, cond, t, r, is_diag, tau_train=0.0, mode='single')
+        self.assertEqual(len(experts['S'].buffer), 0)
+        self.assertEqual(state['routed']['S'], 6)
+        self.assertEqual(state['discarded']['S'], 6)
 
 
 class EmaTests(unittest.TestCase):

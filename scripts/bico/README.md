@@ -258,7 +258,9 @@ python -m unittest tests.test_bico_v3_core tests.test_bico_v3_router
 ```
 
 They cover p0 shape/diagonal split, raw-delta routing, all-boundary-to-B,
-single-buffer ownership, buffer state round-trip, independent EMA update,
-resumable deterministic data order, uniform/mixed inference routing, raw-time
+single-buffer ownership, frozen-expert discard/no-reassignment (the actual
+`src/bico/assignment.py` used by the trainer), buffer state round-trip,
+independent EMA update, resumable deterministic data order, uniform/mixed
+inference routing, raw-time
 fallback, output/extra-output recombination and NFE counters. They do not train
 a model.
