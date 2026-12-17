@@ -143,8 +143,12 @@ torchrun --max-restarts=0 --standalone --nproc-per-node=1 scripts/generate.py \
   `bico-v3-c2-p0-logitnorm` (full official logit-normal base).
 - Stage 3/4/5 entries leave `tau_train` to be supplied from the selected
   Stage-2 candidate; the runner does not choose it.
+- Stage 6: `bico-v3-c2-lr5e-5`, `lr1e-4`, `lr2e-4`, and
+  `bico-v3-c2-batch128` (only if the baseline is unstable or resource-constrained).
 - Stage 7: `bico_inference` branch in `scripts/generate.py` with
   `bico_inference.snapshot_path`, `tau_route`, and `use_ema`.
+- Stage 9: `bico-v3-c2-seed1`, `seed2`, `seed3`; the selected alpha/q/tau and
+  budget must still be supplied.
 
 FID/FDD evaluation reuses the official generated-sample evaluator.  The
 official `evaluate.yaml` metrics include `fid50k_full` and

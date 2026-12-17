@@ -213,3 +213,62 @@ bico-v3-c2-p0-logitnorm:
         offdiag_location: -0.4
         offdiag_scale: 1.0
         offdiag_eps: 0.0
+
+# V3 Stage-6 optimizer candidates (run only if the baseline is unstable or
+# clearly converging poorly).  tau_train must be supplied from Stage 2.
+bico-v3-c2-lr5e-5:
+  _inherit_: bico-v3-c2
+  overrides:
+    model:
+      optim:
+        lr: 0.00005
+      lr_scheduler:
+        final_lr: 0.00005
+
+bico-v3-c2-lr1e-4:
+  _inherit_: bico-v3-c2
+  overrides:
+    model:
+      optim:
+        lr: 0.0001
+      lr_scheduler:
+        final_lr: 0.0001
+
+bico-v3-c2-lr2e-4:
+  _inherit_: bico-v3-c2
+  overrides:
+    model:
+      optim:
+        lr: 0.0002
+      lr_scheduler:
+        final_lr: 0.0002
+
+# V3 Stage-6 batch-size candidate (B_ref=128; the baseline is 256).
+bico-v3-c2-batch128:
+  _inherit_: bico-v3-c2
+  overrides:
+    bico:
+      reference_batch: 128
+      expert_batch: 128
+    dataset:
+      batch_size: 128
+
+# V3 Stage-9 multi-seed entries.  Changing training.seed also changes the
+# default data_seed and p0_seed unless overridden explicitly.
+bico-v3-c2-seed1:
+  _inherit_: bico-v3-c2
+  overrides:
+    training:
+      seed: 1
+
+bico-v3-c2-seed2:
+  _inherit_: bico-v3-c2
+  overrides:
+    training:
+      seed: 2
+
+bico-v3-c2-seed3:
+  _inherit_: bico-v3-c2
+  overrides:
+    training:
+      seed: 3

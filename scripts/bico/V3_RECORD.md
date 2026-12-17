@@ -108,7 +108,8 @@ raw-delta task routing. No new training was launched by the code agent.
   `tests/test_bico_v3_router.py` (sampling/buffer/EMA/data-order,
   logit-normal p0 options, and router/NFE; they do not train a model).
 - Added Stage-3 alpha candidate entries (A0=0, A1=.005, A2=.01), Stage-4 q
-  entries (0/.25/.5/.75) and Stage-5 logit-normal p0 options.
+  entries (0/.25/.5/.75), Stage-5 logit-normal p0 options, Stage-6 LR/batch
+  entries and Stage-9 seed entries.
 - FID/FDD uses the official `scripts/evaluate.py` metrics; FDD is the official
   DINOv2-FID (`dinofid50k_full`) metric.  No independent V3 FID/FDD result is
   claimed yet.
