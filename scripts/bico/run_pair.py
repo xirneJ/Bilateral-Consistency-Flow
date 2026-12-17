@@ -81,6 +81,12 @@ def base_env() -> dict:
     env.setdefault('HF_HUB_OFFLINE', '1')
     env.setdefault('TRANSFORMERS_OFFLINE', '1')
     env.setdefault('HF_DATASETS_OFFLINE', '1')
+    # infra/launch.py is executed as a script, so Python puts .../infra (not
+    # the repository root) on sys.path. Add the repository root so it can
+    # import src.* and infra.* just like the official launch command does.
+    repo_root = str(REPO_ROOT)
+    old_pythonpath = env.get('PYTHONPATH', '')
+    env['PYTHONPATH'] = repo_root if not old_pythonpath else f'{repo_root}:{old_pythonpath}'
     return env
 
 
