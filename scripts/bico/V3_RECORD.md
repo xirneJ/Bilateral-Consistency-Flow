@@ -58,12 +58,17 @@ The new V3 trainer implements this order.
 - Stage 0 is the released official B/2 checkpoint reference, not a new
   from-scratch 400K training in this project.
 - Official README FID values are external references; local results must be
-  independently measured. Local FID/FDD is not implemented/reported yet.
+  independently measured.  A V3-wrapper FID/FDD command is available via
+  `scripts/bico/evaluate_v3.sh` using `imagenet_val_flat`; no local V3 FID/FDD
+  result has been claimed yet.
 - C1 and C2 both use the same selected official initialization.
 - V3 first-round common p0 is Uniform diagonal + Uniform triangle; C1 is the
   single-network full-range control.
-- No independent validation split is present; training-time validation metrics
-  are not reported.
+- The training latent dataset has only the 100K train split and no latent
+  validation split, so training-time validation metrics are not reported.
+  For post-training evaluation, a raw independent ImageNet validation set
+  (`imagenet_val_flat`, 50K images) is present; the BGC 5K/30K reference stats
+  are also available.
 - Stage-3/4 capability metric formulas remain provisional until their math and
   code are verified.
 - The first round retains official EMA rampup 0.05; a later separate study may

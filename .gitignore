@@ -3,6 +3,7 @@ configs/env/user.yaml
 /env
 /data
 /experiments
+/outputs
 /wandb
 /snapshots
 /.cache

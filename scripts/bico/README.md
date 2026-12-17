@@ -149,20 +149,29 @@ torchrun --max-restarts=0 --standalone --nproc-per-node=1 scripts/generate.py \
 FID/FDD evaluation reuses the official generated-sample evaluator.  The
 official `evaluate.yaml` metrics include `fid50k_full` and
 `dinofid50k_full` (the DINOv2-FID/FDD metric), plus FCD.  Generation writes
-the output images and `bico_nfe.json`; the evaluator command is:
+the output images and `bico_nfe.json`.
+
+An independent raw ImageNet validation set is available on the server at
+`${env.folder_datasets_path}/imagenet_val_flat` (50,000 images).  The BGC
+reference statistics are also present (`bgc-dev-5k` and `bgc-final-30k`
+under `dataset_stats_dir`), but the V3 wrapper evaluates against the full
+independent 50K validation folder rather than the latent train set:
 
 ```bash
-torchrun --max-restarts=0 --standalone --nproc-per-node=1 scripts/evaluate.py \
-  dataset.resolution='[1,256,256]' \
-  gen_dataset.src=/path/to/generated/ \
-  gen_dataset.resolution='[1,256,256]' \
-  gen_dataset.label_shape='[]'
+# FID and DINOv2-FID/FDD for 50K generated images
+bash scripts/bico/evaluate_v3.sh \
+  /path/to/generated/ /path/to/results/fid_fdd.json \
+  '[fid50k_full,dinofid50k_full]'
+
+# For the 10K coarse stage use fid10k_full/dinofid10k_full instead.
 ```
 
-The guide requires fixed real-image statistics and, if there is no independent
-validation split, an independent real evaluation set (or consistent official
-stats).  This repository's 100K latent train set must not be reported as an
-independent validation result.
+`evaluate_v3.sh` runs the official `scripts/evaluate.py`, sets the real
+dataset to `imagenet_val_flat`, sets the generated dataset to the supplied
+directory, and computes/caches detector statistics under
+`dataset_stats_dir`.  The 100K latent training set is not used as the real
+reference.  No V3 FID/FDD number is claimed until this command is run with a
+fixed 10K/50K generated set.
 
 ## Stage-1 engineering result
 
