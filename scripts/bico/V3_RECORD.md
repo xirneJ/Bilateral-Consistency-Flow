@@ -137,4 +137,7 @@ raw-delta task routing. No new training was launched by the code agent.
 - A trainer-contract test runs the real `_optimizer_update` on CPU and verifies
   that updating expert A leaves expert B's parameters, EMA, optimizer state and
   K unchanged.  It passes on the training server (skipped where the full
-  training imports are unavailable).  The suite is now 21 tests.
+  training imports are unavailable).
+- Launcher regression tests run the new same-directory resume persistence path
+  against a temporary experiment config and pass on the training server,
+  including the `print_only` no-side-effect case.  The suite is now 23 tests.

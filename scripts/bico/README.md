@@ -251,18 +251,21 @@ recorded in [V3_STAGE1_RECORD.md](V3_STAGE1_RECORD.md).
 ## Lightweight tests
 
 The V3 core tests are in `tests/test_bico_v3_core.py`,
-`tests/test_bico_v3_router.py` and `tests/test_bico_v3_trainer_contract.py`;
-they run on CPU:
+`tests/test_bico_v3_router.py`, `tests/test_bico_v3_trainer_contract.py` and
+`tests/test_bico_v3_launcher.py`; they run on CPU:
 
 ```bash
 python -m unittest tests.test_bico_v3_core tests.test_bico_v3_router \
-  tests.test_bico_v3_trainer_contract
+  tests.test_bico_v3_trainer_contract tests.test_bico_v3_launcher
 ```
 
-The trainer-contract test imports the full training stack and is skipped in a
-minimal local developer environment; on the training server it runs the real
-`_optimizer_update` and verifies that one expert's step leaves the other
-expert's parameters, EMA, optimizer state and K untouched.
+The trainer-contract and launcher tests import the full training stack and are
+skipped in a minimal local developer environment; on the training server they
+run the real `_optimizer_update` and the real resume-config persistence path.
+The trainer test verifies that one expert's step leaves the other expert's
+parameters, EMA, optimizer state and K untouched.  The launcher tests verify
+that merged resume controls are written to the active config, the old config is
+archived, and `print_only` remains side-effect free.
 
 They cover p0 shape/diagonal split, raw-delta routing, all-boundary-to-B,
 single-buffer ownership, frozen-expert discard/no-reassignment (the actual
