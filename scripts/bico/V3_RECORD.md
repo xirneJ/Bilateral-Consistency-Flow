@@ -107,9 +107,12 @@ raw-delta task routing. No new training was launched by the code agent.
 - Sixteen lightweight CPU tests pass in `tests/test_bico_v3_core.py` and
   `tests/test_bico_v3_router.py` (sampling/buffer/EMA/data-order,
   logit-normal p0 options, and router/NFE; they do not train a model).
-- Added Stage-3 alpha candidate entries (A0=0, A1=.005, A2=.01), Stage-4 q
-  entries (0/.25/.5/.75), Stage-5 logit-normal p0 options, Stage-6 LR/batch
-  entries and Stage-9 seed entries.
+- Added Stage-3 alpha candidate entries (A0=0, A1=.005, A2=.01), the official
+  400K sigmoid 1->0 restart entry (experiment B; alternate lengths/start/end
+  require explicit experimenter values), Stage-4 q entries (0/.25/.5/.75),
+  Stage-5 logit-normal p0 options, Stage-6 LR/batch entries and Stage-9 seed
+  entries.  Experiment C's shorter/longer A/B transitions are intentionally
+  not fixed without experimenter choices.
 - FID/FDD uses the official `scripts/evaluate.py` metrics; FDD is the official
   DINOv2-FID (`dinofid50k_full`) metric.  The Inception and DINOv2 detectors
   are cached in the configured torch cache, CPU smoke tests passed for both

@@ -168,7 +168,10 @@ torchrun --max-restarts=0 --standalone --nproc-per-node=1 scripts/generate.py \
 ## Stage configuration map
 
 - Stage 2: `bico-v3-c2-t1` (tau=0.500), `t2` (0.293), `t3` (0.134).
-- Stage 3: `bico-v3-c2-alpha-a0` (alpha=0 baseline), `a1` (0.005), `a2` (0.01).
+- Stage 3: `bico-v3-c2-alpha-a0` (alpha=0 baseline), `a1` (0.005), `a2` (0.01),
+  and the official-course restart entry `bico-v3-c2-alpha-b-restart-400k`
+  (sigmoid 1->0 over 400K; alternate lengths/start/end remain explicit
+  experimenter choices).
 - Stage 4: `bico-v3-c2-q0`, `q025`, `q050`, `q075`.
 - Stage 5: `bico-v3-c2-poff-logitnorm` (diagonal stays Uniform) and
   `bico-v3-c2-p0-logitnorm` (full official logit-normal base).

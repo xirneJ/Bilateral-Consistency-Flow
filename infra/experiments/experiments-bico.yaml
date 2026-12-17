@@ -158,6 +158,24 @@ bico-v3-c2-alpha-a2:
         initial_value: 0.01
         end_value: 0.01
 
+# V3 Stage-3 experiment B: restart the full official sigmoid alpha course from
+# 1 to 0.  This is an explicit restart experiment, not a natural continuation
+# of the completed official checkpoint.  Only the official 400K course is
+# fixed here; alternate lengths/start/end points must be supplied explicitly
+# by the experimenter.  tau_train still comes from Stage 2.
+bico-v3-c2-alpha-b-restart-400k:
+  _inherit_: bico-v3-c2
+  overrides:
+    loss:
+      alpha:
+        scheduler: sigmoid
+        initial_value: 1.0
+        end_value: 0.0
+        change_init_steps: 0
+        change_end_steps: 400000
+        gamma: 25.0
+        clamp_value: 0.005
+
 # V3 Stage-4 boundary-proportion candidates. tau_train and the selected alpha
 # strategy must be supplied (tau_train from the Stage-2 selected threshold).
 bico-v3-c2-q0:
