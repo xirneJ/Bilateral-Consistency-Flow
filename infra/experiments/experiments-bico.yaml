@@ -34,17 +34,17 @@ bico-base:
       # from the inherited logit-normal/adaptive-beta schedule to Uniform.
       time_sampling_fm:
         timestep_distrib_type: uniform
-        min: 0.0
-        max: 1.0
+        '+min': 0.0
+        '+max': 1.0
       distrib_t_t_next_mf:
         time_sampling_mf_t:
           timestep_distrib_type: uniform
-          min: 0.0
-          max: 1.0
+          '+min': 0.0
+          '+max': 1.0
         time_sampling_mf_t_next:
           timestep_distrib_type: uniform
-          min: 0.0
-          max: 1.0
+          '+min': 0.0
+          '+max': 1.0
     training:
       max_steps: 400000
       seed: 1
