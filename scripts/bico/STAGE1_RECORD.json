@@ -1,0 +1,72 @@
+{
+  "record": "BiCo-Flow Stage 1",
+  "recorded_at": "2026-12-17T11:54:23+08:00",
+  "applies_to": [
+    "stage1-single-uniform",
+    "C0"
+  ],
+  "statements": [
+    "Stage 0 是基于官方 α-Flow-B/2 发布 checkpoint 的参考基线，不是本次从头训练的 400k 基线。",
+    "官方 README FID 是外部参考，本地结果必须独立测量。",
+    "Stage 1 的单网络与双网络都从同一官方 checkpoint 初始化。",
+    "Stage 1 的时间采样统一使用 Uniform，并保留单网络 Uniform 对照。",
+    "当前训练支持状态恢复，但不保证严格确定性续跑。",
+    "缺少独立验证集，因此暂不报告训练期验证指标。",
+    "Stage 3 能力指标尚未完成最终数学和代码核验。",
+    "首轮保留 EMA rampup=0.05，后续单独研究是否关闭。"
+  ],
+  "details": {
+    "stage0_reference": {
+      "basis": "official released AlphaFlow-B/2 checkpoint, not a new 400k from-scratch training in this run",
+      "source_checkpoint": "/data/qiangchen/BAF/snapshots/alphaflow-B-2-finetune-init.pt",
+      "source_cfg_git_hash": "430b4dc",
+      "source_sha256": "9f7f9f13a872876bd5a610a474eb3b675fd8de2b68b07a2b1449e5d285084d89",
+      "official_readme_fid_reference": {
+        "model": "alphaflow-B/2",
+        "fid_nfe1": 40.2,
+        "fid_nfe2": 37.1,
+        "note": "external only; must be independently measured locally"
+      }
+    },
+    "stage1_initialization": {
+      "single_and_dual_share_same_official_init": true,
+      "shared_wrapper": "experiments/bico/_shared/init-alphaflow-B-2-official.pt",
+      "wrapper_sha256": "153659146957b65621d4723308d769135bd449c1c1700c9ef7f11b908deb27d5",
+      "initialization_source_commit": "430b4dc",
+      "seed": 1
+    },
+    "sampling": {
+      "stage1": "Uniform",
+      "single_network_uniform_control_retained": true,
+      "official_stage0_reference": "logit_norm(location=-0.4, scale=1.0)",
+      "is_uniform_official_alphaflow": false
+    },
+    "state_restore": {
+      "supports_state_restore": true,
+      "strict_deterministic_resume_guaranteed": false,
+      "rng_state_saved_and_restored": false,
+      "dataloader_state_available": false,
+      "detail": "whole-state snapshot restores model, EMA, optimizer, LR scheduler and training stats; Python/NumPy/Torch CPU/CUDA RNG and data-iterator position are not restored."
+    },
+    "validation": {
+      "independent_validation_split_present": false,
+      "training_validation_metrics_enabled": false,
+      "note": "selected latent directory has train split only; src_val=null"
+    },
+    "stage3": {
+      "metrics_math_and_code_verified": false,
+      "status": "candidate draft"
+    },
+    "ema": {
+      "rampup_ratio": 0.05,
+      "first_round_decision": "retain official rampup=0.05",
+      "followup": "separately study whether to disable"
+    },
+    "code_and_runtime": {
+      "official_base_commit": "b0fef77",
+      "wrapper_generation_commit": "dee79b2",
+      "stage1_runtime_code_commit": "0d795d3",
+      "server_lock": "server repository is kept at the runtime commit until Stage-1 queue completes so single-network and C0 use the same training code"
+    }
+  }
+}

@@ -1,5 +1,7 @@
 # BiCo-Flow experiments
 
+**Stage-1 experiment record:** [STAGE1_RECORD.md](STAGE1_RECORD.md) · [STAGE1_RECORD.json](STAGE1_RECORD.json).
+
 BiCo-Flow is a dual-network model built on the official AlphaFlow code. Its two
 experts A and B have independent parameters, optimizers, learning-rate
 schedulers and EMAs, but share one selected official AlphaFlow initialization
