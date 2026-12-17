@@ -279,6 +279,7 @@ def _make_snapshot(experts: dict[str, Expert], global_state: dict[str, Any], cfg
     return {
         'bico_version': 3,
         'created_at': time.time(),
+        'cfg': cfg.to_dict(),
         'mode': cfg.bico.mode,
         'q_diag': float(cfg.bico.q_diag),
         'tau_train': None if cfg.bico.tau_train is None else float(cfg.bico.tau_train),

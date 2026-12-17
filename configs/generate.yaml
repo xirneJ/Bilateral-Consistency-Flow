@@ -58,3 +58,11 @@ model_kwargs: {} # Additional inference model kwargs.
 
 # Data settings.
 selected_stream: ~ # By default, we use the first stream of the dataset. If not null, then we'll find the stream with the given name.
+
+# BiCo-Flow V3 inference. When enabled, the checkpoint is a combined V3
+# snapshot and the two experts are routed by raw (t_cur - t_next) > tau_route.
+bico_inference:
+  enabled: false
+  snapshot_path: ~
+  tau_route: ~            # defaults to the snapshot cfg.bico.tau_train
+  use_ema: true           # V3 inference selects each expert's EMA or raw net

@@ -119,7 +119,12 @@ def run_reverse_diffusion(sampling_cfg: DictConfig, net, noise: TensorLike, init
 
     # Main sampling loop.
     sc_latents = None
+    net_bare = misc.unwrap_module(net)
     for i in range(len(t_steps) - 1): # 0, ..., N-1
+        if hasattr(net_bare, 'set_route_times'):
+            # BiCo-Flow routing must see the raw sampling interval, including
+            # when consistency sampling replaces sigma_next with zeros.
+            net_bare.set_route_times(t_steps[i], t_steps[i + 1])
         x_next, x_denoised, sc_latents = reverse_step_fn(
             net=net, sampling_cfg=sampling_cfg, x_cur=x_next, t_cur=t_steps[i], t_next=t_steps[i + 1], sc_latents=sc_latents,
             step_idx=i, num_steps=len(t_steps) - 1, dtype=dtype, **step_kwargs) # [b, t, c, h, w], [b, t, c, h, w]

@@ -95,9 +95,13 @@ raw-delta task routing. No new training was launched by the code agent.
   `trainer.py`; added the V3 `bico` config section and experiment entries.
 - Added forced-time/alpha inputs to the native `AlphaFlowLoss`.
 - Config composition checked locally for `bico-v3-c1`, `bico-v3-c2`,
-  `bico-v3-c2-t1` and the official parent. The ten lightweight CPU tests in
-  `tests/test_bico_v3_core.py` pass (sampling/routing/buffer/EMA/data-order;
-  they do not train a model).
-- Not yet implemented: V3 inference router, FID/FDD evaluator, all Stage 2-9
-  search entry points beyond the T1/T2/T3 config entries, and full-CUDA
-  end-to-end training qualification. The trainer is single-process, single-GPU.
+  `bico-v3-c2-t1` and the official parent.
+- Added inference-time `BiCoRouter` (raw t_cur-t_next routing, mixed-batch
+  splitting, NFE counters), a V3 snapshot loader, and a V3 branch in
+  `scripts/generate.py` that writes `bico_nfe.json`.
+- Fifteen lightweight CPU tests pass in `tests/test_bico_v3_core.py` and
+  `tests/test_bico_v3_router.py` (sampling/buffer/EMA/data-order and
+  router/NFE; they do not train or generate a model).
+- Not yet implemented: FID/FDD evaluator, all Stage 2-9 search entry points
+  beyond the T1/T2/T3 config entries, and full-CUDA end-to-end training
+  qualification. The trainer is single-process, single-GPU.

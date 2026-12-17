@@ -1,3 +1,4 @@
+import json
 import os
 import sys
 
@@ -15,6 +16,8 @@ from src.inference import sample
 from src.data import Data, construct_full_cond_from_batch
 from src.data.utils import VIDEO_EXTENSIONS
 from src.training.network_utils import load_snapshot
+from src.bico.checkpoint import load_bico_snapshot
+from src.bico.router import BiCoRouter
 from src.utils.autoencoder_utils import init_autoencoder_stats, compute_autoencoder_stats
 from infra.utils import recursive_instantiate
 
@@ -47,9 +50,33 @@ def generate(cfg: DictConfig):
     else:
         profiler = None
 
-    net, snapshot_path, experiment_cfg = load_snapshot(cfg.ckpt, verbose=cfg.verbose and dist.is_main_process(), device=device)
+    bico_inference = cfg.get('bico_inference', None)
+    bico_inference_enabled = bool(bico_inference.get('enabled', False)) if bico_inference is not None else False
+    if bico_inference_enabled:
+        bico_snapshot_path = bico_inference.get('snapshot_path')
+        if bico_snapshot_path is None:
+            raise ValueError('bico_inference.snapshot_path is required when bico_inference.enabled=true')
+        nets, experiment_cfg, _bico_snapshot = load_bico_snapshot(
+            bico_snapshot_path, device=device, use_ema=bool(bico_inference.get('use_ema', True)),
+        )
+        if 'A' in nets and 'B' in nets:
+            tau_route = bico_inference.get('tau_route')
+            if tau_route is None:
+                tau_route = experiment_cfg.get('bico', {}).get('tau_train')
+            if tau_route is None:
+                raise ValueError('bico_inference.tau_route or snapshot cfg.bico.tau_train is required')
+            net = BiCoRouter(nets['A'], nets['B'], float(tau_route))
+        elif len(nets) == 1:
+            net = next(iter(nets.values()))
+        else:
+            raise ValueError(f'Unexpected V3 expert set: {sorted(nets)}')
+        snapshot_path = str(bico_snapshot_path)
+    else:
+        net, snapshot_path, experiment_cfg = load_snapshot(cfg.ckpt, verbose=cfg.verbose and dist.is_main_process(), device=device)
     net = net.eval().to(device)
-    if 'sampling' not in cfg:
+    if cfg.sampling is None:
+        cfg.sampling = experiment_cfg.sampling
+    elif 'sampling' not in cfg:
         cfg.sampling = experiment_cfg.sampling
     net.cfg.sampling = experiment_cfg.sampling
 
@@ -163,6 +190,18 @@ def generate(cfg: DictConfig):
             profiler.step()
 
     # Done.
+    if isinstance(net, BiCoRouter) and dist.is_main_process():
+        samples_this_rank = sum(len(s) for s in rank_seeds)
+        counts = net.nfe_counts()
+        counts['samples_this_rank'] = samples_this_rank
+        if samples_this_rank > 0:
+            counts['per_sample_nfe_a'] = counts['sample_nfe_a'] / samples_this_rank
+            counts['per_sample_nfe_b'] = counts['sample_nfe_b'] / samples_this_rank
+            counts['per_sample_nfe_total'] = counts['sample_nfe_total'] / samples_this_rank
+        os.makedirs(cfg.output_dir, exist_ok=True)
+        with open(os.path.join(cfg.output_dir, 'bico_nfe.json'), 'w', encoding='utf-8') as f:
+            json.dump(counts, f, indent=2)
+        dist.loginfo0(f'BiCo NFE counts: {counts}')
     if not profiler is None:
         profiler.stop()
     dist.barrier()

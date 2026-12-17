@@ -102,9 +102,40 @@ The trainer is intentionally single-process/single-GPU in this implementation.
 It asserts `num_gpus=1`; it does not implement DDP or multi-rank buffer
 coordination.
 
+## V3 inference router
+
+A V3 combined snapshot includes the full experiment cfg (new snapshots only),
+both expert states and the routing control. The official generation entrypoint
+has a V3 branch:
+
+```bash
+# Run from the repo root with the generation environment. This command is for
+# the user; the code agent does not run generation as part of code work.
+torchrun --max-restarts=0 --standalone --nproc-per-node=1 scripts/generate.py \
+  bico_inference.enabled=true \
+  bico_inference.snapshot_path=/path/to/bico-snapshot-000001000.pt \
+  bico_inference.tau_route=0.5 \
+  bico_inference.use_ema=true \
+  output_dir=/path/to/generated/ \
+  seeds=0-49999 batch_size=32 \
+  sampling=recflow sampling.sigma_noise=1 sampling.num_steps=2 \
+  sampling.enable_trajectory_sampling=true
+```
+
+- In dual mode the loader builds A and B and wraps them in `BiCoRouter`;
+  C1's single-expert snapshot is used directly.
+- The router uses the **raw** interval `t_cur - t_next` set by
+  `run_reverse_diffusion`, not `sigma_next` (which is zero under consistency
+  sampling). A if `t_cur - t_next > tau_route`, otherwise B.
+- It supports batch-uniform grids and mixed-time batches (split, call both,
+  recombine outputs and extra outputs).
+- `bico_nfe.json` in `output_dir` records `nfe_a`/`nfe_b` (actual expert forward
+  calls), `sample_nfe_a`/`sample_nfe_b` (summed per-sample assignments) and
+  per-sample NFE values. For multi-rank runs the file is written by rank 0;
+  counts are rank-local. The generation grid is uniform in this implementation.
+
 ## What is not implemented yet
 
-- V3 inference-time dynamic router and NFE_A/NFE_B counters.
 - FID/FDD evaluation and all Stage-2..Stage-9 search/qualification scripts.
   The T1/T2/T3 config entries exist, but no result claim is made.
 - Multi-seed formal evaluation and checkpoint pairing.
@@ -114,12 +145,15 @@ coordination.
 
 ## Lightweight tests
 
-The V3 core tests are in `tests/test_bico_v3_core.py` and run on CPU:
+The V3 core tests are in `tests/test_bico_v3_core.py` and
+`tests/test_bico_v3_router.py`; they run on CPU:
 
 ```bash
-python -m unittest tests.test_bico_v3_core
+python -m unittest tests.test_bico_v3_core tests.test_bico_v3_router
 ```
 
 They cover p0 shape/diagonal split, raw-delta routing, all-boundary-to-B,
-single-buffer ownership, buffer state round-trip, independent EMA update and
-resumable deterministic data order. They do not train a model.
+single-buffer ownership, buffer state round-trip, independent EMA update,
+resumable deterministic data order, uniform/mixed inference routing, raw-time
+fallback, output/extra-output recombination and NFE counters. They do not train
+a model.
