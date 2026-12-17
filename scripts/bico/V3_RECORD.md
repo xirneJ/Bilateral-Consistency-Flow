@@ -130,6 +130,7 @@ raw-delta task routing. No new training was launched by the code agent.
   are in [V3_STAGE2_RECORD.md](V3_STAGE2_RECORD.md).  The user decided that
   after the three 25K runs complete, the assistant must stop and report the
   25K summary; G=100K/200K is not started without a new explicit decision.
+  A one-time scheduled report check is set for 2026-12-20 18:00 Asia/Shanghai.
 - Complete-state resume was smoke-tested on the C2 T2 run (G=4 -> G=5 in a
   fresh experiment directory with `bico.resume_checkpoint`); K_A/K_B and
   buffers continued from the snapshot.  The supported G-extension path is

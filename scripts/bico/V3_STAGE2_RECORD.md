@@ -62,5 +62,9 @@ Expected `P_A = (1-q_diag)*(1-tau_train)^2` under the Uniform common p0.
 - **User decision (2026-12-17): after T1/T2/T3 complete, stop and report the
   25K summary; do not automatically start G=100K.**  The 100K/200K budgets
   remain pending a new explicit decision.
+- One-time scheduled report check: `2026-12-20 18:00 Asia/Shanghai`
+  (task `schedule-2056fec1-cdb1-434b-b103-cd664f171236`).  It checks whether
+  the three 25K runs have `run_end`, generates the report if complete, reports
+  partial/failed state otherwise, and does not start further training.
 - No FID/FDD is measured by the trainer.  Any quality comparison must use
   `scripts/bico/evaluate_v3.sh` on a fixed generated set.
