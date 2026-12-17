@@ -87,8 +87,16 @@ def summarize(experiment_dir: Path) -> dict[str, Any]:
     k = event.get('k') or {}
     buffer_len = event.get('buffer_len') or {}
     p_a = event.get('p_a_actual')
+    p_b = event.get('p_b_actual')
     p_a_theory = event.get('p_a_theory')
     n_sampled = event.get('n_sampled')
+    # The final run_end carries P_A/P_B, but periodic global records do not.
+    # While a run is still active, derive the current route fraction so a
+    # summary of a running experiment is still meaningful.
+    if p_a is None and n_sampled and 'A' in routed:
+        p_a = float(routed['A']) / float(n_sampled)
+    if p_b is None and n_sampled and 'B' in routed:
+        p_b = float(routed['B']) / float(n_sampled)
     q_diag = event.get('q_diag', bico.get('q_diag'))
     mode = bico.get('mode', 'c1' if 'S' in k else 'c2')
 
@@ -143,7 +151,7 @@ def summarize(experiment_dir: Path) -> dict[str, Any]:
         'p_a_theory': p_a_theory,
         'p_a_actual': p_a,
         'p_b_theory': event.get('p_b_theory'),
-        'p_b_actual': event.get('p_b_actual'),
+        'p_b_actual': p_b,
         'alpha': event.get('alpha'),
         'buffer_len': buffer_len,
         'latest_snapshot': latest_text,
