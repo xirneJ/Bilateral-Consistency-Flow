@@ -104,7 +104,9 @@ def execute_training_cmd(cfg: DictConfig, training_cmd: str):
     elif cfg.direct_launch:
         train(cfg)
     else:
-        os.system(training_cmd)
+        return_code = os.system(training_cmd)
+        if return_code != 0:
+            raise RuntimeError(f'Training command failed with exit code {return_code}.')
 
 #----------------------------------------------------------------------------
 
