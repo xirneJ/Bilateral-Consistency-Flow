@@ -111,8 +111,10 @@ raw-delta task routing. No new training was launched by the code agent.
   entries (0/.25/.5/.75), Stage-5 logit-normal p0 options, Stage-6 LR/batch
   entries and Stage-9 seed entries.
 - FID/FDD uses the official `scripts/evaluate.py` metrics; FDD is the official
-  DINOv2-FID (`dinofid50k_full`) metric.  No independent V3 FID/FDD result is
-  claimed yet.
+  DINOv2-FID (`dinofid50k_full`) metric.  The Inception and DINOv2 detectors
+  are cached in the configured torch cache, and `scripts/bico/evaluate_v3.sh`
+  sets `TORCH_HOME`/`HF_HOME` from `configs/env/user.yaml`.  No independent V3
+  FID/FDD result is claimed yet.
 - Stage-1 C2 T2 and C1 engineering runs at G=1K completed on GPU0 after
   explicit user authorization.  Results, checkpoint paths, provisional expert
   diagnostics and the NFE=2 router smoke are in

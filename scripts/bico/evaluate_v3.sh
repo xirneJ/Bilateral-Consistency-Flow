@@ -16,6 +16,11 @@ METRICS=${3:-[fid50k_full,dinofid50k_full]}
 cd "$(dirname "$0")/../.."
 export PYTHONPATH="$PWD${PYTHONPATH:+:$PYTHONPATH}"
 export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 HF_DATASETS_OFFLINE=1
+PYTHON_BIN=env/bin/python
+if [ ! -x "$PYTHON_BIN" ]; then PYTHON_BIN=python; fi
+CACHE_DIR=$("$PYTHON_BIN" -c "import yaml; print(yaml.safe_load(open('configs/env/user.yaml', encoding='utf-8'))['cache_dir'])")
+export TORCH_HOME="$CACHE_DIR/torch"
+export HF_HOME="$CACHE_DIR/huggingface"
 TORCHRUN=${TORCHRUN:-env/bin/torchrun}
 if [ ! -x "$TORCHRUN" ]; then TORCHRUN=torchrun; fi
 "$TORCHRUN" --max-restarts=0 --standalone --nproc-per-node=1 scripts/evaluate.py \
