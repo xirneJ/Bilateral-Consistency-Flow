@@ -107,6 +107,7 @@ raw-delta task routing. No new training was launched by the code agent.
 - FID/FDD uses the official `scripts/evaluate.py` metrics; FDD is the official
   DINOv2-FID (`dinofid50k_full`) metric.  No independent V3 FID/FDD result is
   claimed yet.
-- A full GPU Stage-1 engineering run was started after explicit user
-  authorization (C2 T2 G=1K and C1 G=1K).  Results are recorded separately
-  when the runs complete.
+- Stage-1 C2 T2 and C1 engineering runs at G=1K completed on GPU0 after
+  explicit user authorization.  Results, checkpoint paths, provisional expert
+  diagnostics and the NFE=2 router smoke are in
+  [V3_STAGE1_RECORD.md](V3_STAGE1_RECORD.md).

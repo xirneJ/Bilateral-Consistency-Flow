@@ -164,6 +164,12 @@ validation split, an independent real evaluation set (or consistent official
 stats).  This repository's 100K latent train set must not be reported as an
 independent validation result.
 
+## Stage-1 engineering result
+
+The completed G=1K C2-T2 and C1 engineering runs, checkpoint/log locations,
+provisional capability/gradient diagnostics and NFE=2 inference smoke are
+recorded in [V3_STAGE1_RECORD.md](V3_STAGE1_RECORD.md).
+
 ## What is not implemented yet
 
 - A measured V3 FID/FDD result with an independent real evaluation set.
