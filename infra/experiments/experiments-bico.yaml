@@ -1,20 +1,23 @@
-# BiCo-Flow experiment registry
+# BiCo-Flow V3 experiment registry
 # ---------------------------------------------------------------------------
-# The base implementation is the official AlphaFlow code and the official
-# `alphaflow-sigmoid-latentspace-B-2` configuration.  Do not inherit from
-# AlphaFlow-X/AFX configurations.
+# V3 is a shared-sampling, single-sample-routing dual-network method.  The
+# training implementation is src.bico.trainer and is activated by bico.enabled.
+# q_diag is the verified diagonal/boundary probability of the common p0:
+#   official AlphaFlow code: batch_size_fm=int(batch_size*ratio_fm),
+#   t_fm=t_next_fm, and ratio_fm=0.5 for alphaflow-sigmoid-latentspace-B-2.
+# The first-round AlphaFlow-B/2 non-CFG checkpoint's cfg has constant ratio_fm
+# 0.5, and d4/default q0 is therefore fixed here to 0.5.  Alpha is separate.
 #
-# `bico-official` keeps the actual official AlphaFlow time sampling
-# (logit_norm, location=-0.4, scale=1.0; the DiT-B/2 sampler reported in the
-# paper).  `bico-base` and the A/B schedule entries apply the BiCo-Flow
-# first-round controlled choice of Uniform sampling for both experts.
+# First-round alpha: user-directed continuation/restart at 0.005 (the official
+# code's clamp_value), while the selected checkpoint is the released final
+# AlphaFlow-B/2 non-CFG 400K model.  This is a reconstruction of the alpha
+# starting state, not a strict restoration of a checkpoint scheduler.
 #
-# The common overrides below adapt the launch to the available single GPU:
-# Global Batch remains 256 with batch_gpu=16 and gradient accumulation=16
-# (8 would be used with two GPUs).  Configured values that were not verified
-# from the selected official code/config remain candidate plan values.
+# Initialization is the official raw `net` weights, copied independently into
+# A and B and into each network's new EMA.  No optimizer/scheduler/training
+# stats are loaded from the initialization file.
 
-bico-official-base:
+bico-v3-base:
   _inherit_: alphaflow-sigmoid-latentspace-B-2
   overrides:
     quiet_launch: true
@@ -26,47 +29,13 @@ bico-official-base:
     dataset:
       batch_gpu: 16
       batch_size: 256
-      # Only the 100k training latents are available in the selected data
-      # directory; no latent validation split is present.  Training/validation
-      # metrics are therefore evaluated separately from saved checkpoints.
       src_val: null
       eval_stream: null
       use_val_data_for_eval_stream: false
-    training:
-      max_steps: 400000
-      seed: 1
-      log_metrics_jsonl: true
-      metrics: []
-      metrics_rare: []
-      metrics_final: []
-      freqs:
-        snapshot: 100000
-        # Rolling whole-state snapshot for crash recovery/resume.
-        snapshot_latest: 1000
-        # Keep the Stage-0/Stage-1 20k engineering checkpoint permanently.
-        snapshot_steps: [20000]
-        save_samples: null
-        loss_per_sigma: null
-        loss_val: null
-    wandb:
-      enabled: false
-
-# Stage 0 reference: official AlphaFlow configuration and actual official time
-# sampling (logit_norm).  Do not override time sampling for this entry.
-bico-official:
-  _inherit_: bico-official-base
-
-# BiCo-Flow first-round controlled Uniform base.
-bico-base:
-  _inherit_: bico-official-base
-  overrides:
     loss:
-      ratio_fm:
-        scheduler: constant
-        initial_value: 0.5
-      # Both experts use the same controlled Uniform marginal on [0, 1] for
-      # the FM and MF time samplers.  The MF endpoint pairing remains the
-      # original minmax pairing.
+      # V3 common p0 first round: diagonal and off-diagonal Uniform triangle.
+      # (The V3 trainer samples p0 directly; these values are also kept here so
+      # the configuration records the distribution, not the old logitnorm.)
       time_sampling_fm:
         timestep_distrib_type: uniform
         '+min': 0.0
@@ -80,90 +49,79 @@ bico-base:
           timestep_distrib_type: uniform
           '+min': 0.0
           '+max': 1.0
-
-# Stage 1 baseline: both networks use the same official baseline alpha schedule
-# with BiCo-Flow's controlled Uniform sampling.
-bico-orig:
-  _inherit_: bico-base
-
-# Stage 2 candidate schedules.  A/B are only experiment labels; no capability
-# attribution to a schedule is assumed before Stage 3 measurements.
-# Network A candidates: alpha transitions from 1 to 0 over these windows.
-bico-A1:
-  _inherit_: bico-base
-  overrides:
-    loss:
+      ratio_fm:
+        scheduler: constant
+        initial_value: 0.5
+      # User-directed first-round common alpha start; both experts use the
+      # same value and advance independently from K=0.
       alpha:
-        scheduler: sigmoid
-        initial_value: 1.0
-        end_value: 0
+        scheduler: constant
+        initial_value: 0.005
+        end_value: 0.005
         change_init_steps: 0
-        change_end_steps: 200000
-        clamp_value: 0.005
-        gamma: 25.0
+        change_end_steps: 0
+    training:
+      dp:
+        strategy: null
+      # V3 stops by bico.global_budget (global-equivalent G), not by a
+      # per-expert max_steps. The V3 trainer sets the LR scheduler duration from
+      # G before optimizer construction.
+      max_steps: null
+      seed: 1
+      log_metrics_jsonl: true
+      metrics: []
+      metrics_rare: []
+      metrics_final: []
+      freqs:
+        snapshot: 100000
+        snapshot_latest: 1000
+        snapshot_steps: []
+        save_samples: null
+        loss_per_sigma: null
+        loss_val: null
+    bico:
+      enabled: true
+      q_diag: 0.5
+      global_budget: null
+      reference_batch: 256
+      expert_batch: 256
+      init_checkpoint: null
+      init_weight_type: raw
+      auto_resume: true
+      checkpoint_every_global_samples: null
+      log_every_global_samples: 4096
+      alpha_a: null
+      alpha_b: null
 
-bico-A2:
-  _inherit_: bico-base
+bico-v3-c1:
+  _inherit_: bico-v3-base
   overrides:
-    loss:
-      alpha:
-        scheduler: sigmoid
-        initial_value: 1.0
-        end_value: 0
-        change_init_steps: 0
-        change_end_steps: 300000
-        clamp_value: 0.005
-        gamma: 25.0
+    bico:
+      mode: single
+      tau_train: null
 
-bico-A3:
-  _inherit_: bico-base
+bico-v3-c2:
+  _inherit_: bico-v3-base
   overrides:
-    loss:
-      alpha:
-        scheduler: sigmoid
-        initial_value: 1.0
-        end_value: 0
-        change_init_steps: 0
-        change_end_steps: 400000
-        clamp_value: 0.005
-        gamma: 25.0
+    bico:
+      mode: dual
+      tau_train: null    # set explicitly; T1/T2/T3 below are V3 candidates
 
-# Network B candidates: stay in the high-alpha region longer.
-bico-B1:
-  _inherit_: bico-base
+# V3 Stage-2 threshold candidates (non-boundary A share 25% / 50% / 75%).
+bico-v3-c2-t1:
+  _inherit_: bico-v3-c2
   overrides:
-    loss:
-      alpha:
-        scheduler: sigmoid
-        initial_value: 1.0
-        end_value: 0
-        change_init_steps: 100000
-        change_end_steps: 400000
-        clamp_value: 0.005
-        gamma: 25.0
+    bico:
+      tau_train: 0.500
 
-bico-B2:
-  _inherit_: bico-base
+bico-v3-c2-t2:
+  _inherit_: bico-v3-c2
   overrides:
-    loss:
-      alpha:
-        scheduler: sigmoid
-        initial_value: 1.0
-        end_value: 0
-        change_init_steps: 200000
-        change_end_steps: 400000
-        clamp_value: 0.005
-        gamma: 25.0
+    bico:
+      tau_train: 0.293
 
-bico-B3:
-  _inherit_: bico-base
+bico-v3-c2-t3:
+  _inherit_: bico-v3-c2
   overrides:
-    loss:
-      alpha:
-        scheduler: sigmoid
-        initial_value: 1.0
-        end_value: 0
-        change_init_steps: 300000
-        change_end_steps: 400000
-        clamp_value: 0.005
-        gamma: 25.0
+    bico:
+      tau_train: 0.134

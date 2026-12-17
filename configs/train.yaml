@@ -5,6 +5,7 @@ defaults:
   - training: base
   - sampling: recflow
   - dataset: imagenet
+  - bico.yaml
   - infra.yaml # TODO: merge with env?
   - pre_extract_latents: none # Some config for latents pre-extraction before training.
 

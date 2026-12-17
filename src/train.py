@@ -33,6 +33,10 @@ from src.data.utils import inf_loop_dataloader
 def train(cfg: DictConfig):
     disable_trivial_warnings()
     cfg = EasyDict.init_recursively(cfg)
+    if cfg.get('bico', {}).get('enabled', False):
+        from src.bico.trainer import run_bico_training
+        run_bico_training(cfg)
+        return
     dist.init(timeout_seconds=cfg.dist_timeout_seconds)
     dist.ControlSignal.clear_file_state()
     ctrl_state = dist.ControlSignal() # Initialize an empty control state.

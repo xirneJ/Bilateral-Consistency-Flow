@@ -1,0 +1,103 @@
+# BiCo-Flow V3 experiment record
+
+Recorded: 2026-12-17 (Asia/Shanghai)
+
+## Source and initialization
+
+- Selected source: `/data/qiangchen/BAF/snapshots/alphaflow-B-2-finetune-init.pt`.
+- It is the converted released official AlphaFlow-B/2 non-CFG final checkpoint:
+  `cfg.desc=alphaflow-sigmoid-latentspace-B-2`, `model.precond=alphaflow`,
+  `training.max_steps=400000`, alpha sigmoid `0K..400K`, `ratio_fm=0.5`.
+  Source cfg `git_hash=430b4dc`; source SHA256
+  `9f7f9f13a872876bd5a610a474eb3b675fd8de2b68b07a2b1449e5d285084d89`.
+- The source contains `net`/`ema`/`cfg` only. It has no optimizer,
+  LR-scheduler or training-stat state.
+- User decision for V3: A and B use the official **raw net weights**. Each new
+  expert EMA is initialized from the same raw weights; the source EMA is not
+  loaded. No source optimizer/scheduler/training stats are loaded.
+- Alpha: the checkpoint is the final course model. The user-directed first-round
+  common alpha start is **0.005** for both experts, from independent K clocks.
+  This is recorded as a reconstruction from the final course configuration,
+  not as a strict scheduler restore. Code note: with the official
+  `discrete_training=false`, `get_ratio` clamps an end value below
+  `clamp_value=0.005` to `0.0`; therefore 0.005 is a deliberate first-round
+  experiment choice, not the literal final value returned by the official code.
+- LR scheduler: official 10K warmup followed by `final_lr=1e-4` (constant after
+  warmup). A and B have separate optimizers, schedulers and K counters.
+
+## q_diag verification
+
+The official AlphaFlow code has no separate `q_diag` field. In
+`src/training/loss.py:AlphaFlowLoss.sample_traj_params`:
+
+- `ratio_fm = get_ratio(...)`
+- `batch_size_fm = int(batch_size * ratio_fm)`
+- the FM branch sets `t_fm = t_next_fm` and `dt_fm = 0`.
+
+Thus the r=t boundary fraction is controlled by `ratio_fm`; alpha is a
+separate schedule and does not choose the boundary fraction. For the official
+B/2 non-CFG configuration, `ratio_fm` is constant `0.5`. For batch sizes used by
+this project (`batch_gpu=16`, global batch 256), the FM count is exactly half.
+First-round V3 therefore uses `q_diag=0.5`. There is no other diagonal-sampling
+control in the selected official code.
+
+All diagonal samples (`r=t`, raw delta=0) route to B; V3 shared sampling uses
+q_diag=0.5 for both A and B, never different q values per expert. The common p0
+stream has a dedicated generator (`p0_seed`); it is independent of the loss
+noise/global RNG so changing `tau_train` or update timing cannot change the
+future t,r sequence. Data order has a separate resumable seed.
+
+## Boundary and alpha order
+
+Routing uses raw delta `t-r`: A if `t-r > tau_train`, B otherwise. Alpha is
+applied only after routing, as the internal scale of the native training target.
+The new V3 trainer implements this order.
+
+## Retained constraints from the prior record
+
+- Stage 0 is the released official B/2 checkpoint reference, not a new
+  from-scratch 400K training in this project.
+- Official README FID values are external references; local results must be
+  independently measured. Local FID/FDD is not implemented/reported yet.
+- C1 and C2 both use the same selected official initialization.
+- V3 first-round common p0 is Uniform diagonal + Uniform triangle; C1 is the
+  single-network full-range control.
+- No independent validation split is present; training-time validation metrics
+  are not reported.
+- Stage-3/4 capability metric formulas remain provisional until their math and
+  code are verified.
+- The first round retains official EMA rampup 0.05; a later separate study may
+  change it.
+- The prior V2 record was moved to `scripts/bico/legacy/STAGE1_RECORD.md`.
+
+## V3 controls
+
+- C0: official AlphaFlow-B/2 reference (released checkpoint/evaluation; not a
+  new from-scratch training).
+- C1: one full-size network, full-range training with the same shared p0.
+- C2: two complete networks, shared p0, single-sample raw-delta routing, A/B
+  independent buffers, optimizers, EMAs, schedulers, alpha clocks, checkpoints.
+- First-round p0 is Uniform diagonal (r=t, t~Uniform) plus Uniform-triangle
+  off-diagonal (U,V, t=max, r=min), with q_diag=0.5.
+- Global equivalent budget G is the training stop unit; N_sampled = G*B_ref.
+  No per-expert fixed update count is imposed.
+
+## Stopped previous run
+
+After the V3 guide was received, the previous V2 Stage-1 queue was stopped at
+6,102 updates; its queued old "C0" (two full-range networks) never started.
+GPU0 was released. That run does not satisfy V3 C2 because it did not use
+raw-delta task routing. No new training was launched by the code agent.
+
+## Implementation status
+
+- Added `src/bico/sampling.py`, `buffers.py`, `data_stream.py`, `ema.py` and
+  `trainer.py`; added the V3 `bico` config section and experiment entries.
+- Added forced-time/alpha inputs to the native `AlphaFlowLoss`.
+- Config composition checked locally for `bico-v3-c1`, `bico-v3-c2`,
+  `bico-v3-c2-t1` and the official parent. The ten lightweight CPU tests in
+  `tests/test_bico_v3_core.py` pass (sampling/routing/buffer/EMA/data-order;
+  they do not train a model).
+- Not yet implemented: V3 inference router, FID/FDD evaluator, all Stage 2-9
+  search entry points beyond the T1/T2/T3 config entries, and full-CUDA
+  end-to-end training qualification. The trainer is single-process, single-GPU.

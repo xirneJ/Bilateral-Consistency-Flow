@@ -1,0 +1,22 @@
+# BiCo-Flow V3 training-mode configuration.
+# Enabled only for V3 experiments; when disabled this section has no effect on
+# the official single-network trainer.
+bico:
+  enabled: false
+  mode: dual                 # single = C1 full-range control; dual = C2 shared-sampling BiCo
+  q_diag: null               # boundary/diagonal probability of the common p0
+  tau_train: null            # raw t-r boundary; required for dual
+  global_budget: null        # G, in units of reference_batch samples
+  reference_batch: 256       # B_ref from the V3 guide
+  expert_batch: 256          # B_A and B_B; 256 is the initial candidate
+  init_checkpoint: null      # raw official AlphaFlow-B/2 weights
+  init_weight_type: raw      # V3: A/B must use the same chosen type; raw was selected
+  resume_checkpoint: null    # optional explicit BiCo snapshot
+  auto_resume: true          # load latest snapshot under output_dir if present
+  checkpoint_every_global_samples: null
+  log_every_global_samples: 4096
+  freeze_file: null           # defaults to <output_dir>/bico_freeze.json
+  alpha_a: null              # optional per-expert schedule; defaults to loss.alpha
+  alpha_b: null
+  data_seed: null            # defaults to training.seed
+  p0_seed: null              # defaults to training.seed; dedicated common-p0 stream

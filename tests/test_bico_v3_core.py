@@ -1,0 +1,157 @@
+"""Lightweight V3 unit tests for sampling, routing, buffers, EMA and data order.
+
+These tests run on CPU and do not train a model.  They are intentionally
+limited to the deterministic/structural parts of the V3 contract.
+"""
+from __future__ import annotations
+
+import unittest
+
+import torch
+from torch.utils.data import TensorDataset
+
+from src.bico.buffers import ExpertBuffer
+from src.bico.data_stream import ResumableInfiniteSampler, make_resumable_dataloader
+from src.bico.ema import update_ema
+from src.bico.sampling import route_by_raw_delta, sample_uniform_shared_p0
+from src.structs import EasyDict, TensorGroup
+
+
+class SamplingTests(unittest.TestCase):
+    def test_p0_shapes_and_diag_split(self):
+        torch.manual_seed(0)
+        t, r, is_diag = sample_uniform_shared_p0(50000, 0.5, 'cpu')
+        self.assertEqual(t.shape, (50000,))
+        self.assertEqual(r.shape, (50000,))
+        self.assertTrue(torch.all(t >= r))
+        self.assertTrue(torch.all(t[is_diag] == r[is_diag]))
+        self.assertTrue(torch.all(t[~is_diag] > r[~is_diag]))
+        self.assertAlmostEqual(float(is_diag.float().mean()), 0.5, delta=0.01)
+
+    def test_p0_dedicated_generator_is_reproducible(self):
+        g1 = torch.Generator(device='cpu').manual_seed(123)
+        g2 = torch.Generator(device='cpu').manual_seed(123)
+        t1, r1, d1 = sample_uniform_shared_p0(1024, 0.5, 'cpu', generator=g1)
+        t2, r2, d2 = sample_uniform_shared_p0(1024, 0.5, 'cpu', generator=g2)
+        self.assertTrue(torch.equal(t1, t2))
+        self.assertTrue(torch.equal(r1, r2))
+        self.assertTrue(torch.equal(d1, d2))
+
+    def test_q_one_and_zero_boundaries(self):
+        t1, r1, d1 = sample_uniform_shared_p0(4096, 1.0, 'cpu')
+        self.assertTrue(bool(d1.all()))
+        self.assertTrue(torch.equal(t1, r1))
+        t0, r0, d0 = sample_uniform_shared_p0(4096, 0.0, 'cpu')
+        self.assertFalse(bool(d0.any()))
+        self.assertTrue(bool((t0 > r0).all()))
+
+    def test_raw_delta_routing_and_boundary(self):
+        t = torch.tensor([0.9, 0.4, 0.2, 0.7])
+        r = torch.tensor([0.1, 0.4, 0.2, 0.3])
+        a_mask = route_by_raw_delta(t, r, 0.3)
+        self.assertEqual(a_mask.tolist(), [True, False, False, True])
+        # r=t boundaries always route to B for tau>=0.
+        self.assertFalse(bool(a_mask[1:3].any()))
+        # alpha is deliberately absent: alpha=0 cannot move (0.9, 0.1) to B.
+        self.assertTrue(bool(a_mask[0]))
+
+
+class BufferTests(unittest.TestCase):
+    def test_single_ownership_and_fixed_pop(self):
+        torch.manual_seed(1)
+        x = torch.randn(6, 1, 4, 8, 8)
+        cond = TensorGroup(label=torch.arange(6))
+        t = torch.tensor([0.9, 0.8, 0.7, 0.4, 0.2, 0.1])
+        r = torch.tensor([0.1, 0.1, 0.1, 0.4, 0.2, 0.1])
+        is_diag = (t == r)
+        a_mask = route_by_raw_delta(t, r, 0.3)
+        b_mask = ~a_mask
+
+        buf_a = ExpertBuffer(capacity=2)
+        buf_b = ExpertBuffer(capacity=2)
+        buf_a.append(x[a_mask], cond[a_mask], t[a_mask], r[a_mask], is_diag[a_mask])
+        buf_b.append(x[b_mask], cond[b_mask], t[b_mask], r[b_mask], is_diag[b_mask])
+        self.assertEqual(len(buf_a), 3)
+        self.assertEqual(len(buf_b), 3)
+        self.assertEqual(set(cond[a_mask].label.tolist()) | set(cond[b_mask].label.tolist()), set(range(6)))
+        self.assertEqual(set(cond[a_mask].label.tolist()) & set(cond[b_mask].label.tolist()), set())
+
+        popped = buf_a.pop_batch()
+        self.assertIsNotNone(popped)
+        self.assertEqual(popped['x'].shape[0], 2)
+        self.assertEqual(len(buf_a), 1)
+        self.assertEqual(buf_a.used, 2)
+
+        # The second buffer update is independent.
+        popped_b = buf_b.pop_batch()
+        self.assertEqual(popped_b['x'].shape[0], 2)
+        self.assertEqual(buf_a.used, 2)
+        self.assertEqual(buf_b.used, 2)
+
+    def test_clear_as_discarded_is_counted(self):
+        buf = ExpertBuffer(capacity=4)
+        x = torch.randn(2, 1, 2, 2, 2)
+        cond = TensorGroup(label=torch.arange(2))
+        t = torch.tensor([0.4, 0.2])
+        r = torch.tensor([0.4, 0.2])
+        is_diag = torch.tensor([True, True])
+        buf.append(x, cond, t, r, is_diag)
+        self.assertEqual(buf.clear_as_discarded(), 2)
+        self.assertEqual(len(buf), 0)
+        self.assertEqual(buf.discarded, 2)
+
+    def test_buffer_state_roundtrip(self):
+        torch.manual_seed(2)
+        buf = ExpertBuffer(capacity=4)
+        x = torch.randn(2, 1, 4, 8, 8)
+        cond = TensorGroup(label=torch.arange(2))
+        t = torch.tensor([0.9, 0.8])
+        r = torch.tensor([0.1, 0.2])
+        is_diag = torch.tensor([False, False])
+        buf.append(x, cond, t, r, is_diag)
+        state = buf.state_dict()
+        restored = ExpertBuffer.from_state_dict(state, torch.device('cpu'))
+        self.assertEqual(len(restored), 2)
+        self.assertEqual(restored.assigned, 2)
+        self.assertTrue(torch.equal(restored.samples[0].x, x[0:1]))
+
+
+class EmaTests(unittest.TestCase):
+    def test_ema_update_does_not_touch_another_expert_ema(self):
+        torch.manual_seed(3)
+        net_a = torch.nn.Linear(2, 2)
+        ema_a = torch.nn.Linear(2, 2)
+        net_b = torch.nn.Linear(2, 2)
+        ema_b = torch.nn.Linear(2, 2)
+        with torch.no_grad():
+            for p in [*ema_a.parameters(), *ema_b.parameters()]:
+                p.zero_()
+        before_b = [p.clone() for p in ema_b.parameters()]
+        cfg = EasyDict(model=EasyDict(ema_halflife_steps=10.0, ema_rampup_ratio=None))
+        update_ema(cfg, net_a, ema_a, k=5)
+        self.assertTrue(any(float(p.detach().abs().sum()) > 0 for p in ema_a.parameters()))
+        for p, before in zip(ema_b.parameters(), before_b):
+            self.assertTrue(torch.equal(p, before))
+
+
+class DataOrderTests(unittest.TestCase):
+    def test_data_order_resumes_from_count(self):
+        n = 20
+        s0 = ResumableInfiniteSampler(n, seed=7, start_index=0)
+        stream = [next(iter(s0)) for _ in range(1)]  # smoke the iterator exists
+        self.assertEqual(len(stream), 1)
+        from itertools import islice
+        seq = list(islice(iter(ResumableInfiniteSampler(n, seed=7, start_index=0)), 12))
+        resumed = list(islice(iter(ResumableInfiniteSampler(n, seed=7, start_index=8)), 4))
+        self.assertEqual(resumed, seq[8:12])
+
+    def test_dataloader_builds(self):
+        ds = TensorDataset(torch.arange(20))
+        loader = make_resumable_dataloader(ds, batch_size=4, seed=7, consumed_samples=0, num_workers=0, pin_memory=False)
+        batch = next(iter(loader))
+        self.assertEqual(len(batch), 1)
+        self.assertEqual(batch[0].shape, (4,))
+
+
+if __name__ == '__main__':
+    unittest.main()

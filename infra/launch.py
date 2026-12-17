@@ -119,6 +119,19 @@ def maybe_update_cfg_with_existing_exp(cfg, is_running_from_scratch: bool) -> Om
     for k in ['num_nodes', 'num_gpus', 'quiet_launch', 'experiment_dir']:
         cfg_old[k] = cfg_new[k]
     cfg_old.training.max_steps = cfg_new.training.max_steps
+    # BiCo-Flow can extend a run's global-equivalent budget G after a resume.
+    # These are execution controls, not fixed research definitions; the trainer
+    # validates q_diag/tau/mode/reference batch itself.
+    if cfg_old.get('bico', {}).get('enabled', False) and cfg_new.get('bico', {}).get('enabled', False):
+        for key in (
+            'global_budget',
+            'resume_checkpoint',
+            'auto_resume',
+            'checkpoint_every_global_samples',
+            'log_every_global_samples',
+        ):
+            if key in cfg_new.bico:
+                cfg_old.bico[key] = cfg_new.bico[key]
     cfg_old.cfg_save_path = maybe_increment_filename(cfg_old.cfg_save_path)
     cfg_old.training_cmd_save_path = maybe_increment_filename(cfg_old.training_cmd_save_path)
 

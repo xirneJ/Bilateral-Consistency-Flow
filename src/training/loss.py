@@ -543,7 +543,8 @@ class AlphaFlowLoss(RecFlowLoss):
         return mean_velocity # [b, t, c, h, w]
 
 
-    def forward(self, net, x, cond, augment_pipe=None, phase=LossPhase.Gen, cur_step=None, force_t_val: Optional[float]=None, force_t_r_dt_val=None, align_ctx=None, compute_decomposed_loss=False) -> EasyDict[str, torch.Tensor]:
+    def forward(self, net, x, cond, augment_pipe=None, phase=LossPhase.Gen, cur_step=None, force_t_val: Optional[float]=None, force_t_r_dt_val=None, align_ctx=None, compute_decomposed_loss=False,
+                forced_t: Optional[torch.Tensor]=None, forced_t_next: Optional[torch.Tensor]=None, forced_alpha: Optional[float]=None) -> EasyDict[str, torch.Tensor]:
         _ = force_t_val ## Unused variable
         assert x.ndim == 5, f"Expected x to have 5 dimensions: [b, t, c, h, w], got {x.shape} instead."
         batch_size = len(x) # [1]
@@ -551,8 +552,16 @@ class AlphaFlowLoss(RecFlowLoss):
         assert augment_labels is None, "Augment labels are not supported for joint training"
         x_aug = self._maybe_encode(net, x_aug, cond) # [b, t, c, h, w]
 
-        # Sample t, t_next and alpha, dt = (t - t_next) * alpha
-        t, t_next, dt, alpha = self.sample_traj_params(x_aug.shape[0], cur_step, x_aug.device) # [b, 1, 1, 1, 1], [b, 1, 1, 1, 1]
+        if forced_t is not None:
+            assert forced_t_next is not None and forced_alpha is not None, \
+                "forced_t requires forced_t_next and forced_alpha."
+            t = forced_t.reshape(batch_size, 1, 1, 1, 1).to(device=x_aug.device)
+            t_next = forced_t_next.reshape(batch_size, 1, 1, 1, 1).to(device=x_aug.device)
+            alpha = float(forced_alpha)
+            dt = alpha * (t - t_next) # [b, 1, 1, 1, 1]
+        else:
+            # Sample t, t_next and alpha, dt = (t - t_next) * alpha
+            t, t_next, dt, alpha = self.sample_traj_params(x_aug.shape[0], cur_step, x_aug.device) # [b, 1, 1, 1, 1], [b, 1, 1, 1, 1]
         noise_unscaled = torch.randn_like(x_aug) # [b, t, c, h, w]
         noise_scaled = noise_unscaled * t # [b, t, c, h, w]
         x_t = self.apply_noise(x_aug, noise_scaled, t, net) # [b, t, c, h, w]
