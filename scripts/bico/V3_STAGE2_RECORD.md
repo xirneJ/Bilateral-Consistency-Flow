@@ -1,0 +1,57 @@
+# V3 Stage-2 record: C2 T1/T2/T3 (G=25K)
+
+Status: **T1 running; T2 and T3 queued.**  This file is a running record, not
+a result claim.  Final numbers will be taken from `run_end` and the checkpoints.
+
+## Queue
+
+Server queue process and script:
+
+```text
+process: 1412
+script: experiments/bico/_queue/start_stage2_v3_G25000.sh
+log:    experiments/bico/_queue/v3-stage2-G25000.log
+```
+
+The queue runs, in order:
+
+```bash
+env/bin/python infra/launch.py bico-v3-c2-<T> \
+  bico.init_checkpoint=/data/qiangchen/BAF/snapshots/alphaflow-B-2-finetune-init.pt \
+  bico.global_budget=25000 \
+  bico.checkpoint_every_global_samples=3200000 \
+  bico.log_every_global_samples=8192 \
+  desc=v3-stage2-<T>-G25000
+```
+
+for `T in t1 t2 t3`.  `CUDA_VISIBLE_DEVICES=0`; GPU1 is not used.
+
+| Candidate | `tau_train` | Expected `P_A` | Expected `P_B` | Mode |
+|---|---:|---:|---:|---|
+| T1 (`bico-v3-c2-t1`) | 0.500 | 0.125 | 0.875 | dual |
+| T2 (`bico-v3-c2-t2`) | 0.293 | 0.250 | 0.750 | dual |
+| T3 (`bico-v3-c2-t3`) | 0.134 | 0.375 | 0.625 | dual |
+
+Common values: `q_diag=0.5`, `alpha=0`, `reference_batch=256`,
+`expert_batch=256`, raw official init, 10K warmup then constant `1e-4`.
+Expected `P_A = (1-q_diag)*(1-tau_train)^2` under the Uniform common p0.
+
+## T1 current state
+
+- Experiment directory:
+  `experiments/0007-imagenet_folder_dit_v3-stage2-t1-G25000-1fbe8ca-dirty`
+- `-dirty` marker: at launch the repository had untracked scratch `outputs/`
+  from the generation smoke; the training code copied is commit `1fbe8ca`.
+- Last checked progress (2026-12-17 19:43 local): T1 is running; approximately
+  `N_sampled=295k`, `K_A=144`, `K_B=1007`, `P_A` close to 0.125.
+- Checkpoints every `3,200,000` global samples; final `run_end` and snapshot at
+  `6,400,000` samples (G=25,000 with `reference_batch=256`).
+
+## What is still to do
+
+- Let T1, T2 and T3 complete; compare `P_A`, `P_B`, K, residuals, boundary
+  counts and the per-expert diagnostics at the 25K stage.
+- The guide's next budget step (100K comparison for the selected candidate,
+  then 200K confirmation) requires a new user decision; do not start it here.
+- No FID/FDD is measured by the trainer.  Any quality comparison must use
+  `scripts/bico/evaluate_v3.sh` on a fixed generated set.

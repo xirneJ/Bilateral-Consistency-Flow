@@ -246,6 +246,12 @@ fields such as `k_a_neq_k_b`, the sampled diagonal fraction vs q_diag, and the
 last expert update.  Running (not yet `run_end`) experiments are shown with
 `status=running`.
 
+## Stage-2 running record
+
+The approved Stage-2 queue (C2 T1/T2/T3 at G=25K) and its current state are
+recorded in [V3_STAGE2_RECORD.md](V3_STAGE2_RECORD.md).  That file is updated
+as the runs complete and is not a final result claim.
+
 ## Stage-1 engineering result
 
 The completed G=1K C2-T2 and C1 engineering runs, checkpoint/log locations,
