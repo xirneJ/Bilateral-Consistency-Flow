@@ -128,3 +128,6 @@ raw-delta task routing. No new training was launched by the code agent.
   active `experiment_config.yaml`, preserving the previous config under the
   numbered archive; this same-directory extension path was unit-tested with a
   temporary config pair.
+- `scripts/bico/summarize_v3_runs.py` was tested on Stage-1 C2/C1 and on the
+  running Stage-2 T1; it reports run status, K_A/K_B, P_A, residuals and
+  contract checks without touching a GPU.

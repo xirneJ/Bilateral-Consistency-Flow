@@ -219,6 +219,21 @@ detector smoke tests succeeded for both features: Inception returned 2048-d
 features and DINOv2 returned 1024-d features.  Both FID and FDD are ready once
 10K/50K generated images are available.
 
+## Summarizing runs
+
+`scripts/bico/summarize_v3_runs.py` reads `experiment_config.yaml`,
+`bico_logs/global_metrics.jsonl`, `bico_logs/expert_metrics.jsonl` and the
+snapshot directory without importing training code or using a GPU:
+
+```bash
+python scripts/bico/summarize_v3_runs.py experiments/0005-* experiments/0006-*
+```
+
+It reports status, mode, tau, N, K_A/K_B, P_A and residual buffers, and check
+fields such as `k_a_neq_k_b`, the sampled diagonal fraction vs q_diag, and the
+last expert update.  Running (not yet `run_end`) experiments are shown with
+`status=running`.
+
 ## Stage-1 engineering result
 
 The completed G=1K C2-T2 and C1 engineering runs, checkpoint/log locations,
