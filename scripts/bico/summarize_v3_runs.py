@@ -12,10 +12,90 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 from pathlib import Path
 from typing import Any
 
 import yaml
+
+
+def scan_log_health(expert_path: Path, global_path: Path) -> dict[str, Any]:
+    """Scan all metric records for finiteness and per-expert K continuity."""
+    update_count = 0
+    nonfinite_count = 0
+    nonfinite_examples: list[dict[str, Any]] = []
+    last_k: dict[str, int] = {}
+    k_sequence_ok = True
+    global_events = 0
+    n_sampled_monotonic = True
+    last_n = -1
+
+    if expert_path.is_file():
+        with open(expert_path, 'r', encoding='utf-8') as f:
+            for line in f:
+                line = line.strip()
+                if not line:
+                    continue
+                event = json.loads(line)
+                if event.get('event') != 'update':
+                    continue
+                update_count += 1
+                name = event.get('expert')
+                k = int(event.get('k', 0))
+                if name not in last_k:
+                    # A fresh record can start at K>0 when it was created by a
+                    # G-extension run that resumed from an earlier snapshot.
+                    last_k[name] = k
+                elif k != last_k[name] + 1:
+                    k_sequence_ok = False
+                    last_k[name] = k
+                else:
+                    last_k[name] = k
+                for field in ('loss_total', 'loss_tfm', 'loss_tc', 'grad_norm', 'lr', 'alpha'):
+                    value = event.get(field)
+                    if value is None:
+                        continue
+                    try:
+                        finite = math.isfinite(float(value))
+                    except (TypeError, ValueError):
+                        finite = False
+                    if not finite:
+                        nonfinite_count += 1
+                        if len(nonfinite_examples) < 5:
+                            nonfinite_examples.append({
+                                'expert': name, 'k': k, 'field': field, 'value': value,
+                            })
+
+    if global_path.is_file():
+        with open(global_path, 'r', encoding='utf-8') as f:
+            for line in f:
+                line = line.strip()
+                if not line:
+                    continue
+                event = json.loads(line)
+                if event.get('event') not in ('global', 'run_end'):
+                    continue
+                global_events += 1
+                value = event.get('n_sampled')
+                if value is not None:
+                    try:
+                        n = int(value)
+                    except (TypeError, ValueError):
+                        n_sampled_monotonic = False
+                    else:
+                        if n < last_n:
+                            n_sampled_monotonic = False
+                        last_n = n
+
+    return {
+        'update_events': update_count,
+        'global_events': global_events,
+        'nonfinite_metric_values': nonfinite_count,
+        'nonfinite_examples': nonfinite_examples,
+        'k_sequence_ok': k_sequence_ok,
+        'final_k_from_updates': last_k,
+        'n_sampled_monotonic': n_sampled_monotonic,
+    }
 
 
 def read_last_event(path: Path) -> dict[str, Any] | None:
@@ -130,6 +210,7 @@ def summarize(experiment_dir: Path) -> dict[str, Any]:
             'ema_beta': last_expert.get('ema_beta'),
             'used_diag': last_expert.get('used_diag'),
         }
+    checks['log_health'] = scan_log_health(expert_path, global_path)
 
     return {
         'experiment_dir': str(experiment_dir),

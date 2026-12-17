@@ -244,7 +244,9 @@ python scripts/bico/summarize_v3_runs.py experiments/0005-* experiments/0006-*
 It reports status, mode, tau, N, K_A/K_B, P_A and residual buffers, and check
 fields such as `k_a_neq_k_b`, the sampled diagonal fraction vs q_diag, and the
 last expert update.  Running (not yet `run_end`) experiments are shown with
-`status=running`.
+`status=running`.  It also scans all metric records for non-finite losses /
+gradients / learning rates, per-expert K continuity (first K may be non-zero in
+a G-extension record), and monotonic `n_sampled`.
 
 ## Stage-2 running record
 

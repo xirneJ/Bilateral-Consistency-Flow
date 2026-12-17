@@ -134,8 +134,11 @@ raw-delta task routing. No new training was launched by the code agent.
   numbered archive; this same-directory extension path was unit-tested with a
   temporary config pair.
 - `scripts/bico/summarize_v3_runs.py` was tested on Stage-1 C2/C1 and on the
-  running Stage-2 T1; it reports run status, K_A/K_B, P_A, residuals and
-  contract checks without touching a GPU.
+  running Stage-2 T1; it reports run status, K_A/K_B, P_A, residuals, contract
+  checks, non-finite metric values, per-expert K continuity and monotonic
+  `n_sampled` without touching a GPU.  Stage-2 T1's scan at about one hour
+  showed 1,230 update records, zero non-finite metric values, a valid K
+  sequence and monotonic N.
 - The routing/assignment step was factored into `src/bico/assignment.py` and
   the trainer now calls it.  New CPU tests exercise raw-delta ownership and
   frozen-expert discard/no-reassignment directly against that function.
