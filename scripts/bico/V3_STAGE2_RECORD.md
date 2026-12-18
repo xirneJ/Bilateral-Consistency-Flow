@@ -1,7 +1,7 @@
 # V3 Stage-2 record: C2 T1/T2/T3 (G=25K)
 
-Status: **T1 running; T2 and T3 queued.**  This file is a running record, not
-a result claim.  Final numbers will be taken from `run_end` and the checkpoints.
+Status: **T1 complete; T2 running; T3 queued.**  This file is a running
+record, not the final Stage-2 comparison report.
 
 ## Queue
 
@@ -36,26 +36,38 @@ Common values: `q_diag=0.5`, `alpha=0`, `reference_batch=256`,
 `expert_batch=256`, raw official init, 10K warmup then constant `1e-4`.
 Expected `P_A = (1-q_diag)*(1-tau_train)^2` under the Uniform common p0.
 
-## T1 current state
+## T1 complete
 
 - Experiment directory:
   `experiments/0007-imagenet_folder_dit_v3-stage2-t1-G25000-1fbe8ca-dirty`
 - `-dirty` marker: at launch the repository had untracked scratch `outputs/`
   from the generation smoke; the training code copied is commit `1fbe8ca`.
-- Last checked progress (2026-12-17 20:12 local): T1 is running; the queue
-  process remains alive.  Latest global: `N_sampled=442,368`, `K_A=216`,
-  `K_B=1511`; latest expert update: `N_sampled=445,696`, `K_B=1523`.
-  `P_A=0.12531` (theory 0.125); health scan: 1,740 updates, zero non-finite
-  metric values, valid K sequence, monotonic N, diagonal fraction 0.49940.
-- Health scan at the earlier checkpoint: 1,230 update records, zero non-finite
-  loss/gradient/LR values, valid per-expert K sequences, monotonic
-  `n_sampled`, and diagonal fraction 0.49964 against `q_diag=0.5`.
-- Checkpoints every `3,200,000` global samples; final `run_end` and snapshot at
-  `6,400,000` samples (G=25,000 with `reference_batch=256`).
+- Final `run_end` (2026-12-18, queue moved to T2 at 14:31):
+  - `N_sampled=6,400,000` (G=25,000)
+  - `K_A=3118`, `K_B=21881` (sum 24,999; residual buffers 158/98)
+  - `P_A=0.1247446875` (theory 0.125)
+  - `P_B=0.8752553125` (theory 0.875)
+  - `routed`: A=798,366, B=5,601,634
+  - `diag_routed_B=3,199,038` (expected 3,200,000)
+  - discarded A/B = 0/0
+  - final checkpoint:
+    `.../0007-.../output/bico-snapshot-006400000.pt`
+- Intermediate checkpoint: `bico-snapshot-003200000.pt`.
+
+## T2 current state
+
+- Experiment directory:
+  `experiments/0008-imagenet_folder_dit_v3-stage2-t2-G25000-1fbe8ca`
+- Started 2026-12-18 14:31; last checked 2026-12-18 20:42.
+- Current global: `N_sampled=1,908,736`, `K_A=1858`, `K_B=5597`.
+- Current `tau_train=0.293`; `P_A≈0.2493` (theory 0.2499245).
+- `diag_routed_B=954,889`; buffers A/B=108/148; discarded 0/0.
+- No checkpoint yet (first at 3,200,000 samples).
+- Remaining T2 and then T3 are queued; T3 has not started.
 
 ## What is still to do
 
-- Let T1, T2 and T3 complete; compare `P_A`, `P_B`, K, residuals, boundary
+- Let T2 and T3 complete; compare `P_A`, `P_B`, K, residuals, boundary
   counts and the per-expert diagnostics at the 25K stage.
 - The guide's next budget step (100K comparison for the selected candidate,
   then 200K confirmation) requires a new user decision; do not start it here.
