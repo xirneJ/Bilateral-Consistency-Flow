@@ -132,6 +132,8 @@ raw-delta task routing. No new training was launched by the code agent.
   The user decided that
   after the three 25K runs complete, the assistant must stop and report the
   25K summary; G=100K/200K is not started without a new explicit decision.
+  T1's routing ratios and diagonal counts match theory; at 25K its A expert is
+  still in LR warmup (3.12e-5 vs B 1e-4) and no FID/FDD was measured.
   A one-time scheduled report check is set for 2026-12-20 18:00 Asia/Shanghai.
 - Complete-state resume was smoke-tested on the C2 T2 run (G=4 -> G=5 in a
   fresh experiment directory with `bico.resume_checkpoint`); K_A/K_B and

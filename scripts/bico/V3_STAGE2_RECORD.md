@@ -54,6 +54,28 @@ Expected `P_A = (1-q_diag)*(1-tau_train)^2` under the Uniform common p0.
     `.../0007-.../output/bico-snapshot-006400000.pt`
 - Intermediate checkpoint: `bico-snapshot-003200000.pt`.
 
+### T1 analysis
+
+- Routing correctness: `P_A=0.1247447` vs theory `0.125` (about -0.2%, within
+  the 6.4M-sample binomial variation); diagonal fraction `0.49985` vs `q_diag=0.5`;
+  all 3,199,038 diagonal samples are in B's route; no discards.
+- Update accounting: A used `3118*256+158=798,366` samples; B used
+  `21881*256+98=5,601,634`; total 6,400,000. K sum 24,999 plus one residual
+  batch (A 158/B 98) explains the missing 25,000th update.
+- A is the B-heavy case: A receives 12.47% of all samples, about 24.9% of the
+  off-diagonal samples; B receives 7.02x as many optimizer updates as A.
+- Important optimization caveat: the independent LR schedule leaves A at
+  `3.1187e-05` (31.2% of the 10K-step warmup) while B is at the final `1e-4`.
+  At G=25K, A remains in warmup for all T1/T2/T3 candidates (expected K_A
+  3125/6250/9375); this must be considered when comparing their 25K results.
+- Training health: 24,999 updates, zero non-finite metric values, finite
+  gradient norms (A mean 0.241, B mean 0.214; no explosion), and stable EMA
+  updates. A's TFM/TC component losses are not directly comparable with B's
+  because A only receives off-diagonal/high-delta samples and is still early
+  in LR warmup.
+- No FID/FDD was measured; T1 alone cannot establish generation quality or
+  select the Stage-2 threshold. T2/T3 are still required.
+
 ## T2 current state
 
 - Experiment directory:
