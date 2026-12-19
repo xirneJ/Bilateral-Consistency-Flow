@@ -95,8 +95,29 @@ Expected `P_A = (1-q_diag)*(1-tau_train)^2` under the Uniform common p0.
 - T2 A received 24.98% of samples and 6245 updates; B received 75.02% and
   18754 updates. A's final LR was 6.245e-5 (62.45% of the 10K warmup), still
   below B's final 1e-4.
-- T1/T2 both have the same diagonal count (3,199,038), consistent with the
-  shared p0/q_diag; the routing shares match theory. No FID/FDD was run.
+- T1/T2 both have the same diagonal count (3,200,000 expected; 3,199,038
+  observed), consistent with the shared p0/q_diag; the routing shares match
+  theory. No FID/FDD was run.
+
+### T1/T2 comparison
+
+- Both runs have 24,999 updates and one residual batch; total N and global G are
+  identical. T1 `K_A/K_B=3118/21881`; T2 `6245/18754`. Doubling A's sample
+  share approximately doubles A updates and reduces B updates, while the B/A
+  update ratio falls from about 7.02 to 3.00.
+- Independent LR explains an important part of the difference: A's final LR is
+  `3.1187e-05` in T1 and `6.2454e-05` in T2 (still below the final `1e-4`),
+  while B is at `1e-4` in both. The 25K budget is therefore not a fully warmed
+  A comparison.
+- A's mean `loss_tfm` falls from 1.334 (T1) to 1.216 (T2); B's from 0.974 to
+  0.952. A's mean gradient norm rises 0.241 -> 0.279; B's falls 0.214 -> 0.189.
+  These are not pure threshold effects: T2's A also receives more updates, a
+  higher LR, and a wider/easier set of off-diagonal `t-r` samples; A and B also
+  see different sample domains.
+- Both runs have zero non-finite values, no discarded samples and correct
+  diagonal/route accounting. T1 and T2 are therefore valid engineering runs,
+  but they do not establish which threshold has better generation quality.
+  T3 and a quality metric (FID/FDD) are still needed.
 
 ## T3 current state
 
