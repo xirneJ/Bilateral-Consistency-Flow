@@ -1,7 +1,7 @@
 # V3 Stage-2 record: C2 T1/T2/T3 (G=25K)
 
-Status: **T1 complete; T2 running; T3 queued.**  This file is a running
-record, not the final Stage-2 comparison report.
+Status: **T1 and T2 complete; T3 running.**  This file is a running record,
+not the final Stage-2 comparison report.
 
 ## Queue
 
@@ -76,21 +76,44 @@ Expected `P_A = (1-q_diag)*(1-tau_train)^2` under the Uniform common p0.
 - No FID/FDD was measured; T1 alone cannot establish generation quality or
   select the Stage-2 threshold. T2/T3 are still required.
 
-## T2 current state
+## T2 complete
 
 - Experiment directory:
   `experiments/0008-imagenet_folder_dit_v3-stage2-t2-G25000-1fbe8ca`
-- Started 2026-12-18 14:31; last checked 2026-12-18 20:42.
-- Current global: `N_sampled=1,908,736`, `K_A=1858`, `K_B=5597`.
-- Current `tau_train=0.293`; `P_A≈0.2493` (theory 0.2499245).
-- `diag_routed_B=954,889`; buffers A/B=108/148; discarded 0/0.
+- Started 2026-12-18 14:31; completed 2026-12-19 08:50 (queue moved to T3 at
+  08:50); duration about 18h19m.
+- Final `run_end`:
+  - `N_sampled=6,400,000` (G=25,000)
+  - `K_A=6245`, `K_B=18754` (sum 24,999; residual buffers 141/115)
+  - `P_A=0.24982203125` (theory 0.2499245)
+  - `P_B=0.75017796875` (theory 0.7500755)
+  - `routed`: A=1,598,861, B=4,801,139
+  - `diag_routed_B=3,199,038` (expected 3,200,000)
+  - discarded A/B = 0/0
+  - final checkpoint:
+    `.../0008-.../output/bico-snapshot-006400000.pt`
+- T2 A received 24.98% of samples and 6245 updates; B received 75.02% and
+  18754 updates. A's final LR was 6.245e-5 (62.45% of the 10K warmup), still
+  below B's final 1e-4.
+- T1/T2 both have the same diagonal count (3,199,038), consistent with the
+  shared p0/q_diag; the routing shares match theory. No FID/FDD was run.
+
+## T3 current state
+
+- Experiment directory:
+  `experiments/0009-imagenet_folder_dit_v3-stage2-t3-G25000-1fbe8ca`
+- Started 2026-12-19 08:50; last checked 2026-12-19 15:22.
+- Current global: `N_sampled=2,105,344`, `K_A=3079`, `K_B=5144`, about 32.9%
+  of 6.4M.
+- Current `tau_train=0.134`; `P_A≈0.3744` (theory 0.374978).
+- `diag_routed_B=1,053,202`; buffers A/B=53/203; discarded 0/0.
 - No checkpoint yet (first at 3,200,000 samples).
-- Remaining T2 and then T3 are queued; T3 has not started.
+- T3 is the last queued run.
 
 ## What is still to do
 
-- Let T2 and T3 complete; compare `P_A`, `P_B`, K, residuals, boundary
-  counts and the per-expert diagnostics at the 25K stage.
+- Let T3 complete; compare all three at the 25K stage using `P_A`, `P_B`, K,
+  residuals, boundary counts and the per-expert diagnostics.
 - The guide's next budget step (100K comparison for the selected candidate,
   then 200K confirmation) requires a new user decision; do not start it here.
 - **User decision (2026-12-17): after T1/T2/T3 complete, stop and report the

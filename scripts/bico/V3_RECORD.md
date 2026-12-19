@@ -127,8 +127,10 @@ raw-delta task routing. No new training was launched by the code agent.
   [V3_STAGE1_RECORD.md](V3_STAGE1_RECORD.md).
 - Stage-2 C2 T1/T2/T3 at G=25K were approved by the user and launched on GPU0
   as a queue; T1 completed on 2026-12-18 (K_A=3118, K_B=21881,
-  P_A=0.1247447, P_B=0.8752553) and T2 is running.  The queue, common
-  controls and running record are in [V3_STAGE2_RECORD.md](V3_STAGE2_RECORD.md).
+  P_A=0.1247447, P_B=0.8752553), T2 completed on 2026-12-19
+  (K_A=6245, K_B=18754, P_A=0.2498220, P_B=0.7501780), and T3 is running.
+  The queue, common controls and running record are in
+  [V3_STAGE2_RECORD.md](V3_STAGE2_RECORD.md).
   The user decided that
   after the three 25K runs complete, the assistant must stop and report the
   25K summary; G=100K/200K is not started without a new explicit decision.
