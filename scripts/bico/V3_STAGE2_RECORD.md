@@ -145,6 +145,12 @@ global log at `N=8192`: routed A=2596/B=5596 (`P_A=0.3169` vs theory 0.3200),
 `diag_routed_B=4077`, `K_A=10/K_B=21`, discarded 0/0; training is functioning
 normally.  No FID/FDD has been run for the new candidates yet.
 
+A post-training watcher started at 2026-12-20 10:37.  Once both new runs have
+`run_end` and the training queue has ended, it will restore the server to the
+latest code and run the same 10K fixed-grid FID/FDD screen for tau020 and
+tau024 (seeds 0-9999, independent 50K validation reference).  This is the
+established quality screen, not a new training budget and not 100K/200K.
+
 ## T3 complete
 
 - Experiment directory:

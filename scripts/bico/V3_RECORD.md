@@ -152,8 +152,10 @@ raw-delta task routing. No new training was launched by the code agent.
   add `tau_train=0.20` and `0.24` refinement candidates at the same Stage-2
   `G=25K` budget; the queue started on GPU0 on 2026-12-20 10:11 with training
   code `1fbe8ca`, matching T1/T2/T3, and `tau020` is running in experiment
-  0010.  The 100K/200K training decision remains with the user.  The earlier
-  one-time report check was canceled after T3 completed early.
+  0010.  A post-training watcher will run the same 10K FID/FDD screen on
+  tau020/tau024 after both 25K runs finish.  The 100K/200K training decision
+  remains with the user.  The earlier one-time report check was canceled after
+  T3 completed early.
 - Complete-state resume was smoke-tested on the C2 T2 run (G=4 -> G=5 in a
   fresh experiment directory with `bico.resume_checkpoint`); K_A/K_B and
   buffers continued from the snapshot.  The supported G-extension path is
