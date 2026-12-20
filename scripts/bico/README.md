@@ -267,8 +267,15 @@ The approved Stage-2 queue (C2 T1/T2/T3 at G=25K) is complete.  The generated
 comparison is [STAGE2_25K_REPORT.md](STAGE2_25K_REPORT.md); detailed reasoning,
 checks and the T1/T2/T3 comparison are in
 [V3_STAGE2_RECORD.md](V3_STAGE2_RECORD.md).  The 25K A experts were still inside
-LR warmup, and no FID/FDD was measured; this is a coarse screen, not a final
+LR warmup; the training comparison alone is a coarse screen, not a final
 quality decision.
+
+The follow-up 10K FID/FDD screen is
+[STAGE2_25K_FIDFDD_REPORT.md](STAGE2_25K_FIDFDD_REPORT.md): using 10K samples
+per candidate, fixed NFE2 grid `[1.0,0.1,0.0]`, and the independent 50K val
+reference, T2 leads both metrics (FID 39.9987; DINO-FID 863.5517), T1 is
+second (45.7130; 910.0688) and T3 is much worse (324.0456; 2620.4613).  This is
+a 10K coarse screen; 50K confirmation has not been run.
 
 ## Stage-1 engineering result
 

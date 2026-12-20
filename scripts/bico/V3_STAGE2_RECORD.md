@@ -162,13 +162,52 @@ Expected `P_A = (1-q_diag)*(1-tau_train)^2` under the Uniform common p0.
   variance; T1 is B-heavy, T2 intermediate. No FID/FDD has been measured, so
   the 25K results cannot select a final threshold.
 
+## 25K FID/FDD quality screen
+
+After the 25K training runs, the user chose to do a 25K FID/FDD quality
+evaluation before deciding on 100K.  Protocol for the quality screen:
+
+- exact final snapshots: `bico-snapshot-006400000.pt` for T1/T2/T3;
+- `tau_route = tau_train` (0.5 / 0.293 / 0.134);
+- `use_ema=true`;
+- NFE=2, fixed custom time grid `[1.0, 0.1, 0.0]` (A handles the 0.9 interval,
+  B the 0.1 interval for every candidate; both experts are therefore used);
+- 10,000 generated samples per candidate, same seeds `0-9999`, batch 32;
+- real reference: the independent 50K ImageNet validation folder
+  (`imagenet_val_flat`), through the official evaluator;
+- metrics: `fid10k_full` and `dinofid10k_full` (FDD); no 100K/200K training.
+
+This is a fixed-grid quality screen, not the final Stage-7 route/time-grid
+search.  A 50K confirmation may follow if the 10K result is useful.  The 25K
+A experts are still in LR warmup, so the FID/FDD comparison must be read with
+that caveat.
+
+Generation completed on 2026-12-20 at 08:55 for all three candidates; each
+output directory contains 10,000 PNGs.  Every candidate's `bico_nfe.json`
+reports 10,000 A calls and 10,000 B calls (per sample 1 A + 1 B, total NFE=2),
+so the fixed grid does invoke both experts.  FID/FDD evaluation completed at
+09:20; results are in
+[STAGE2_25K_FIDFDD_REPORT.md](STAGE2_25K_FIDFDD_REPORT.md) and
+`scripts/bico/v3-stage2-25k-results/`.
+
+| Candidate | FID-10K | DINO-FID-10K |
+|---|---:|---:|
+| T1 | 45.7130 | 910.0688 |
+| T2 | **39.9987** | **863.5517** |
+| T3 | 324.0456 | 2620.4613 |
+
+T2 is best on both metrics under this fixed screen; T1 is close; T3 is much
+worse.  The 10K result is coarse, the grid is a fixed screen rather than a
+Stage-7 search, and all A experts are still in LR warmup.  A 50K confirmation
+of the leading candidate(s) has not been run.
+
 ## What remains
 
+- The 25K training and 10K FID/FDD quality screen are complete; the 50K
+  confirmation has not been run.
 - The guide's next budget step (100K comparison for selected candidates, then
   200K confirmation) requires a new explicit user decision; do not start it
   here.
-- FID/FDD on a fixed generated set has not been run. Any quality comparison
-  must use `scripts/bico/evaluate_v3.sh`.
 - **User decision (2026-12-17): after T1/T2/T3 complete, stop and report the
   25K summary; do not automatically start G=100K.**  The 100K/200K budgets
   remain pending a new explicit decision.

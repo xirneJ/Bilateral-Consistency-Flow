@@ -59,8 +59,8 @@ The new V3 trainer implements this order.
   from-scratch 400K training in this project.
 - Official README FID values are external references; local results must be
   independently measured.  A V3-wrapper FID/FDD command is available via
-  `scripts/bico/evaluate_v3.sh` using `imagenet_val_flat`; no local V3 FID/FDD
-  result has been claimed yet.
+  `scripts/bico/evaluate_v3.sh` using `imagenet_val_flat`; a 10K-stage-2
+  quality screen is now reported separately.
 - C1 and C2 both use the same selected official initialization.
 - V3 first-round common p0 is Uniform diagonal + Uniform triangle; C1 is the
   single-network full-range control.
@@ -119,8 +119,10 @@ raw-delta task routing. No new training was launched by the code agent.
   (Inception 2048-d, DINOv2 1024-d), and `scripts/bico/evaluate_v3.sh` sets
   `TORCH_HOME`/`HF_HOME` from `configs/env/user.yaml`.  A 32-image GPU metric
   smoke completed with random generated images (pipeline check only, not a
-  model result).  No independent V3 10K/50K model FID/FDD result is claimed
-  yet.
+  model result).  A 25K 10K-sample FID/FDD quality screen has now been run;
+  T2 is best on both metrics (see
+  [STAGE2_25K_FIDFDD_REPORT.md](STAGE2_25K_FIDFDD_REPORT.md)).  A 50K
+  confirmation has not been run.
 - Stage-1 C2 T2 and C1 engineering runs at G=1K completed on GPU0 after
   explicit user authorization.  Results, checkpoint paths, provisional expert
   diagnostics and the NFE=2 router smoke are in
@@ -139,8 +141,13 @@ raw-delta task routing. No new training was launched by the code agent.
   All three routing ratios, diagonal counts and update accounting match
   theory. At 25K the A experts are still in LR warmup (final LRs
   3.119e-5/6.245e-5/9.377e-5 vs B 1e-4); T3 A has the most training but also
-  higher gradient variance. No FID/FDD was measured.
-  A one-time scheduled report check is set for 2026-12-20 18:00 Asia/Shanghai.
+  higher gradient variance. The user then chose a 25K quality screen first:
+  10K samples per candidate with fixed NFE2 grid `[1.0,0.1,0.0]`, using the
+  independent 50K validation reference and FID/FDD; no 100K training has been
+  started.  The 10K screen completed: FID-10K T1/T2/T3 =
+  45.7130/39.9987/324.0456; DINO-FID-10K = 910.0688/863.5517/2620.4613.
+  T2 leads both metrics; 50K confirmation and 100K remain new user decisions.
+  The earlier one-time report check was canceled after T3 completed early.
 - Complete-state resume was smoke-tested on the C2 T2 run (G=4 -> G=5 in a
   fresh experiment directory with `bico.resume_checkpoint`); K_A/K_B and
   buffers continued from the snapshot.  The supported G-extension path is
