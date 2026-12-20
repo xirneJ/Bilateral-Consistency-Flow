@@ -134,9 +134,14 @@ init, `reference_batch/expert_batch=256`, seed 1 and 10K warmup.
 
 Expected A/B optimizer-update counts at G=25K are 8,000/17,000 and
 7,220/17,780 before residual-batch effects; A would still be inside the 10K
-warmup.  The two runs will use training code commit `1fbe8ca`, exactly matching
+warmup.  The two runs use training code commit `1fbe8ca`, exactly matching
 T1/T2/T3, while the new registry entries live in the later documentation
 commit.  The existing T1/T2/T3 runs remain in the comparison.
+
+The queue started on GPU0 at 2026-12-20 10:11.  `tau020` is
+`experiments/0010-imagenet_folder_dit_v3-stage2-tau020-G25000-1fbe8ca-dirty`
+(its saved config has `tau_train: 0.2`); `tau024` is queued next.  No FID/FDD
+has been run for the new candidates yet.
 
 ## T3 complete
 
