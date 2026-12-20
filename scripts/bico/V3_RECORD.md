@@ -128,14 +128,18 @@ raw-delta task routing. No new training was launched by the code agent.
 - Stage-2 C2 T1/T2/T3 at G=25K were approved by the user and launched on GPU0
   as a queue; T1 completed on 2026-12-18 (K_A=3118, K_B=21881,
   P_A=0.1247447, P_B=0.8752553), T2 completed on 2026-12-19
-  (K_A=6245, K_B=18754, P_A=0.2498220, P_B=0.7501780), and T3 is running.
-  The queue, common controls and running record are in
-  [V3_STAGE2_RECORD.md](V3_STAGE2_RECORD.md).
+  (K_A=6245, K_B=18754, P_A=0.2498220, P_B=0.7501780), and T3 completed on
+  2026-12-20 (K_A=9377, K_B=15622, P_A=0.3750908, P_B=0.6249092).
+  The queue, common controls and detailed record are in
+  [V3_STAGE2_RECORD.md](V3_STAGE2_RECORD.md); the generated report is
+  [STAGE2_25K_REPORT.md](STAGE2_25K_REPORT.md).
   The user decided that
   after the three 25K runs complete, the assistant must stop and report the
   25K summary; G=100K/200K is not started without a new explicit decision.
-  T1's routing ratios and diagonal counts match theory; at 25K its A expert is
-  still in LR warmup (3.12e-5 vs B 1e-4) and no FID/FDD was measured.
+  All three routing ratios, diagonal counts and update accounting match
+  theory. At 25K the A experts are still in LR warmup (final LRs
+  3.119e-5/6.245e-5/9.377e-5 vs B 1e-4); T3 A has the most training but also
+  higher gradient variance. No FID/FDD was measured.
   A one-time scheduled report check is set for 2026-12-20 18:00 Asia/Shanghai.
 - Complete-state resume was smoke-tested on the C2 T2 run (G=4 -> G=5 in a
   fresh experiment directory with `bico.resume_checkpoint`); K_A/K_B and

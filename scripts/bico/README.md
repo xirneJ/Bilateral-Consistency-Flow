@@ -261,11 +261,14 @@ python scripts/bico/stage2_report.py experiments/0007-* experiments/0008-* \
 It is read-only and includes K, P_A/P_B, boundary samples, residuals and
 snapshot paths.  It does not choose a winner.
 
-## Stage-2 running record
+## Stage-2 25K result
 
-The approved Stage-2 queue (C2 T1/T2/T3 at G=25K) and its current state are
-recorded in [V3_STAGE2_RECORD.md](V3_STAGE2_RECORD.md).  That file is updated
-as the runs complete and is not a final result claim.
+The approved Stage-2 queue (C2 T1/T2/T3 at G=25K) is complete.  The generated
+comparison is [STAGE2_25K_REPORT.md](STAGE2_25K_REPORT.md); detailed reasoning,
+checks and the T1/T2/T3 comparison are in
+[V3_STAGE2_RECORD.md](V3_STAGE2_RECORD.md).  The 25K A experts were still inside
+LR warmup, and no FID/FDD was measured; this is a coarse screen, not a final
+quality decision.
 
 ## Stage-1 engineering result
 

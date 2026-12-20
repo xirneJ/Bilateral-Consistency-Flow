@@ -1,7 +1,8 @@
 # V3 Stage-2 record: C2 T1/T2/T3 (G=25K)
 
-Status: **T1 and T2 complete; T3 running.**  This file is a running record,
-not the final Stage-2 comparison report.
+Status: **T1, T2 and T3 complete.**  The final 25K comparison report is
+[STAGE2_25K_REPORT.md](STAGE2_25K_REPORT.md); this file retains the detailed
+running record and analysis.
 
 ## Queue
 
@@ -119,30 +120,57 @@ Expected `P_A = (1-q_diag)*(1-tau_train)^2` under the Uniform common p0.
   but they do not establish which threshold has better generation quality.
   T3 and a quality metric (FID/FDD) are still needed.
 
-## T3 current state
+## T3 complete
 
 - Experiment directory:
   `experiments/0009-imagenet_folder_dit_v3-stage2-t3-G25000-1fbe8ca`
-- Started 2026-12-19 08:50; last checked 2026-12-19 15:22.
-- Current global: `N_sampled=2,105,344`, `K_A=3079`, `K_B=5144`, about 32.9%
-  of 6.4M.
-- Current `tau_train=0.134`; `P_A≈0.3744` (theory 0.374978).
-- `diag_routed_B=1,053,202`; buffers A/B=53/203; discarded 0/0.
-- No checkpoint yet (first at 3,200,000 samples).
-- T3 is the last queued run.
+- Started 2026-12-19 08:50; completed 2026-12-20 03:08; duration about 18h18m.
+- Final `run_end`:
+  - `N_sampled=6,400,000` (G=25,000)
+  - `K_A=9377`, `K_B=15622` (sum 24,999; residual buffers 69/187)
+  - `P_A=0.37509078125` (theory 0.374978)
+  - `P_B=0.62490921875` (theory 0.625022)
+  - `routed`: A=2,400,581, B=3,999,419
+  - `diag_routed_B=3,199,038` (expected 3,200,000)
+  - discarded A/B = 0/0
+  - final checkpoint:
+    `.../0009-.../output/bico-snapshot-006400000.pt`
+- T3 A's final LR was `9.377e-5` (93.8% of the 10K warmup); B was at `1e-4`.
+- T3 A had transient gradient spikes (max `grad_norm=10.023`, clip norm 16;
+  A mean 0.389, final 0.833) but all values were finite and the total loss
+  stayed stable. B remained lower-variance (mean 0.156, final 0.109).
 
-## What is still to do
+## Final 25K comparison
 
-- Let T3 complete; compare all three at the 25K stage using `P_A`, `P_B`, K,
-  residuals, boundary counts and the per-expert diagnostics.
-- The guide's next budget step (100K comparison for the selected candidate,
-  then 200K confirmation) requires a new user decision; do not start it here.
+| Candidate | `P_A` actual | theory | K_A | K_B | residual A/B | A final LR |
+|---|---:|---:|---:|---:|---:|---:|
+| T1 | 0.1247447 | 0.125 | 3118 | 21881 | 158/98 | 3.119e-5 |
+| T2 | 0.2498220 | 0.2499245 | 6245 | 18754 | 141/115 | 6.245e-5 |
+| T3 | 0.3750908 | 0.374978 | 9377 | 15622 | 69/187 | 9.377e-5 |
+
+- All three have the same diagonal count `3,199,038` (shared p0), zero
+  discarded samples, 24,999 updates and one residual batch; only the A/B
+  allocation changes.
+- All A experts are still inside the 10K warmup at 25K; B reaches `1e-4` in
+  every candidate. The 25K stage is therefore a coarse screen, not a fair
+  fully-warmed A/B comparison.
+- A's mean `loss_tfm` falls T1 1.334 -> T2 1.216 -> T3 1.187, while B's falls
+  0.974 -> 0.952 -> 0.943. This is consistent with more A updates/LR, but the
+  A/B sample domains also change with tau, so the component losses are not a
+  pure threshold comparison.
+- T3 A has the most training and highest A LR, but also the highest gradient
+  variance; T1 is B-heavy, T2 intermediate. No FID/FDD has been measured, so
+  the 25K results cannot select a final threshold.
+
+## What remains
+
+- The guide's next budget step (100K comparison for selected candidates, then
+  200K confirmation) requires a new explicit user decision; do not start it
+  here.
+- FID/FDD on a fixed generated set has not been run. Any quality comparison
+  must use `scripts/bico/evaluate_v3.sh`.
 - **User decision (2026-12-17): after T1/T2/T3 complete, stop and report the
   25K summary; do not automatically start G=100K.**  The 100K/200K budgets
   remain pending a new explicit decision.
-- One-time scheduled report check: `2026-12-20 18:00 Asia/Shanghai`
-  (task `schedule-2056fec1-cdb1-434b-b103-cd664f171236`).  It checks whether
-  the three 25K runs have `run_end`, generates the report if complete, reports
-  partial/failed state otherwise, and does not start further training.
-- No FID/FDD is measured by the trainer.  Any quality comparison must use
-  `scripts/bico/evaluate_v3.sh` on a fixed generated set.
+- The original one-time scheduled check was canceled after T3 completed early;
+  it is no longer needed.
