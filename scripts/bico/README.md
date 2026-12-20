@@ -278,6 +278,11 @@ second (45.7130; 910.0688) and T3 is much worse (324.0456; 2620.4613).  T2 was
 confirmed at 50K with FID-50K 37.0960 and DINO-FID-50K 830.9514; T1/T3 were
 not run at 50K.
 
+Two further Stage-2 refinement candidates, `bico-v3-c2-tau020` (tau 0.20) and
+`bico-v3-c2-tau024` (tau 0.24), were requested on 2026-12-20.  They keep
+T1/T2/T3 and use the same `G=25K` budget and training code `1fbe8ca` as the
+original three runs.
+
 ## Stage-1 engineering result
 
 The completed G=1K C2-T2 and C1 engineering runs, checkpoint/log locations,

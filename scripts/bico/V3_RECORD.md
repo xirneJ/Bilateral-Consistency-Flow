@@ -148,9 +148,11 @@ raw-delta task routing. No new training was launched by the code agent.
   started.  The 10K screen completed: FID-10K T1/T2/T3 =
   45.7130/39.9987/324.0456; DINO-FID-10K = 910.0688/863.5517/2620.4613.
   T2 leads both metrics; its 50K confirmation is FID-50K `37.0960` and
-  DINO-FID-50K `830.9514`.  The 100K/200K training decision remains with the
-  user.  The earlier one-time report check was canceled after T3 completed
-  early.
+  DINO-FID-50K `830.9514`.  On 2026-12-20 the user asked to keep T1/T2/T3 and
+  add `tau_train=0.20` and `0.24` refinement candidates at the same Stage-2
+  `G=25K` budget; they use the same training code `1fbe8ca` as T1/T2/T3.
+  The 100K/200K training decision remains with the user.  The earlier one-time
+  report check was canceled after T3 completed early.
 - Complete-state resume was smoke-tested on the C2 T2 run (G=4 -> G=5 in a
   fresh experiment directory with `bico.resume_checkpoint`); K_A/K_B and
   buffers continued from the snapshot.  The supported G-extension path is

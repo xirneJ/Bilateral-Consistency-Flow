@@ -120,6 +120,24 @@ Expected `P_A = (1-q_diag)*(1-tau_train)^2` under the Uniform common p0.
   but they do not establish which threshold has better generation quality.
   T3 and a quality metric (FID/FDD) are still needed.
 
+## Refinement candidates requested on 2026-12-20
+
+The user asked to keep T1/T2/T3 and add two threshold candidates at `tau_train`
+0.20 and 0.24.  They are Stage-2 refinement runs at the same Stage-2 budget
+`G=25,000` (not 100K), with the same `q_diag=0.5`, `alpha=0`, raw official
+init, `reference_batch/expert_batch=256`, seed 1 and 10K warmup.
+
+| Candidate | config | `tau_train` | Expected `P_A` | Expected `P_B` |
+|---|---|---:|---:|---:|
+| tau020 | `bico-v3-c2-tau020` | 0.200 | 0.3200 | 0.6800 |
+| tau024 | `bico-v3-c2-tau024` | 0.240 | 0.2888 | 0.7112 |
+
+Expected A/B optimizer-update counts at G=25K are 8,000/17,000 and
+7,220/17,780 before residual-batch effects; A would still be inside the 10K
+warmup.  The two runs will use training code commit `1fbe8ca`, exactly matching
+T1/T2/T3, while the new registry entries live in the later documentation
+commit.  The existing T1/T2/T3 runs remain in the comparison.
+
 ## T3 complete
 
 - Experiment directory:

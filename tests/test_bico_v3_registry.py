@@ -38,6 +38,8 @@ class RegistryTests(unittest.TestCase):
         self.assertEqual(self.bico['bico-v3-c2-t1']['overrides']['bico']['tau_train'], 0.500)
         self.assertEqual(self.bico['bico-v3-c2-t2']['overrides']['bico']['tau_train'], 0.293)
         self.assertEqual(self.bico['bico-v3-c2-t3']['overrides']['bico']['tau_train'], 0.134)
+        self.assertEqual(self.bico['bico-v3-c2-tau020']['overrides']['bico']['tau_train'], 0.200)
+        self.assertEqual(self.bico['bico-v3-c2-tau024']['overrides']['bico']['tau_train'], 0.240)
         for suffix, q in [('q0', 0.0), ('q025', 0.25), ('q050', 0.50), ('q075', 0.75)]:
             self.assertEqual(self.bico[f'bico-v3-c2-{suffix}']['overrides']['bico']['q_diag'], q)
 

@@ -129,6 +129,21 @@ bico-v3-c2-t3:
     bico:
       tau_train: 0.134
 
+# Stage-2 refinement candidates added after the T2 50K quality confirmation.
+# They keep T1/T2/T3 in the comparison and refine the threshold between
+# T2 (0.293) and T3 (0.134).
+bico-v3-c2-tau020:
+  _inherit_: bico-v3-c2
+  overrides:
+    bico:
+      tau_train: 0.200
+
+bico-v3-c2-tau024:
+  _inherit_: bico-v3-c2
+  overrides:
+    bico:
+      tau_train: 0.240
+
 # V3 Stage-3 common-alpha candidates.  tau_train must be supplied from the
 # Stage-2 selected threshold; the alpha schedules are common to A and B.
 bico-v3-c2-alpha-a0:
