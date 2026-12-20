@@ -140,8 +140,10 @@ commit.  The existing T1/T2/T3 runs remain in the comparison.
 
 The queue started on GPU0 at 2026-12-20 10:11.  `tau020` is
 `experiments/0010-imagenet_folder_dit_v3-stage2-tau020-G25000-1fbe8ca-dirty`
-(its saved config has `tau_train: 0.2`); `tau024` is queued next.  No FID/FDD
-has been run for the new candidates yet.
+(its saved config has `tau_train: 0.2`); `tau024` is queued next.  First
+global log at `N=8192`: routed A=2596/B=5596 (`P_A=0.3169` vs theory 0.3200),
+`diag_routed_B=4077`, `K_A=10/K_B=21`, discarded 0/0; training is functioning
+normally.  No FID/FDD has been run for the new candidates yet.
 
 ## T3 complete
 
