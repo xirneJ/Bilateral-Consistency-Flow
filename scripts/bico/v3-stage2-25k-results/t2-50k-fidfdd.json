@@ -1,0 +1,22 @@
+{
+    "fid50k_full": {
+        "results": {
+            "fid50k_full_None": 37.09595144768624,
+            "fid50k_full_1x256x256_None": 37.09595144768624
+        },
+        "metric": "fid50k_full",
+        "total_time": 218.04538702964783,
+        "total_time_str": "3m 38s",
+        "world_size": 1
+    },
+    "dinofid50k_full": {
+        "results": {
+            "dinofid50k_full_None": 830.9514314609498,
+            "dinofid50k_full_1x256x256_None": 830.9514314609498
+        },
+        "metric": "dinofid50k_full",
+        "total_time": 179.65930700302124,
+        "total_time_str": "3m 00s",
+        "world_size": 1
+    }
+}

@@ -1,7 +1,8 @@
 # V3 Stage-2 25K FID/FDD quality screen
 
 This is the fixed 10K-sample quality screen requested after the 25K training
-runs.  It is not the Stage-7 inference search and is not a 50K confirmation.
+runs, followed by a 50K confirmation of the leading candidate T2.  It is not
+the Stage-7 inference search.
 
 ## Protocol
 
@@ -30,6 +31,21 @@ were active.
 Raw result JSON files are under
 `scripts/bico/v3-stage2-25k-results/`.
 
+## T2 50K confirmation
+
+The leading candidate T2 was confirmed with 50,000 generated samples under the
+same protocol (`tau_route=0.293`, NFE=2, grid `[1.0,0.1,0.0]`, seeds
+`0-49999`, EMA).  Its `bico_nfe.json` reports 50,000 A calls and 50,000 B calls
+(per sample 1 A + 1 B).
+
+| Candidate | FID-50K | DINO-FID-50K |
+|---|---:|---:|
+| T2 (`tau=0.293`) | **37.0960** | **830.9514** |
+
+The 50K result confirms the 10K ordering: T2's FID improves from 39.9987
+(10K) to 37.0960 (50K), and DINO-FID improves from 863.5517 to 830.9514.
+T1/T3 were not run at 50K.  T2 remains the leading 25K candidate.
+
 ## Interpretation
 
 - Under this fixed quality screen, **T2 is best on both FID and DINO-FID**.
@@ -42,17 +58,17 @@ Raw result JSON files are under
   affected by inference-grid mismatch; the guide's Stage-7 route/time-grid
   search has not been run.  The 25K checkpoints also have A still inside the
   10K LR warmup.
-- The 10K screen is coarse.  A 50K confirmation of the leading candidate(s)
-  and/or a Stage-7 inference-grid search is required before treating this as
-  the final quality ranking.
+- The 10K screen is coarse; T2 has now been confirmed at 50K (FID 37.0960,
+  DINO-FID 830.9514).  T1/T3 remain 10K-only.  A Stage-7 inference-grid
+  search has not been run.
 
 ## Next decisions
 
 No 100K/200K training was started.  Possible next steps:
 
-1. 50K FID/FDD confirmation for T2 (and optionally T1);
-2. Stage-7 inference route/time-grid search around T2;
-3. G=100K training for T2 (and possibly T1);
+1. G=100K training for T2 (50K FID/FDD confirmation is done);
+2. G=100K comparison of T1 and T2;
+3. Stage-7 inference route/time-grid search around T2;
 4. stop at 25K.
 
 The FID/FDD evaluation used GPU0 only; no other GPU was touched.

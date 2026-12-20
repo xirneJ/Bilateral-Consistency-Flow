@@ -120,9 +120,10 @@ raw-delta task routing. No new training was launched by the code agent.
   `TORCH_HOME`/`HF_HOME` from `configs/env/user.yaml`.  A 32-image GPU metric
   smoke completed with random generated images (pipeline check only, not a
   model result).  A 25K 10K-sample FID/FDD quality screen has now been run;
-  T2 is best on both metrics (see
-  [STAGE2_25K_FIDFDD_REPORT.md](STAGE2_25K_FIDFDD_REPORT.md)).  A 50K
-  confirmation has not been run.
+  T2 is best on both metrics.  T2 was then confirmed at 50K: FID-50K
+  `37.0960`, DINO-FID-50K `830.9514` (see
+  [STAGE2_25K_FIDFDD_REPORT.md](STAGE2_25K_FIDFDD_REPORT.md)).  T1/T3 were not
+  run at 50K.
 - Stage-1 C2 T2 and C1 engineering runs at G=1K completed on GPU0 after
   explicit user authorization.  Results, checkpoint paths, provisional expert
   diagnostics and the NFE=2 router smoke are in
@@ -146,8 +147,10 @@ raw-delta task routing. No new training was launched by the code agent.
   independent 50K validation reference and FID/FDD; no 100K training has been
   started.  The 10K screen completed: FID-10K T1/T2/T3 =
   45.7130/39.9987/324.0456; DINO-FID-10K = 910.0688/863.5517/2620.4613.
-  T2 leads both metrics; 50K confirmation and 100K remain new user decisions.
-  The earlier one-time report check was canceled after T3 completed early.
+  T2 leads both metrics; its 50K confirmation is FID-50K `37.0960` and
+  DINO-FID-50K `830.9514`.  The 100K/200K training decision remains with the
+  user.  The earlier one-time report check was canceled after T3 completed
+  early.
 - Complete-state resume was smoke-tested on the C2 T2 run (G=4 -> G=5 in a
   fresh experiment directory with `bico.resume_checkpoint`); K_A/K_B and
   buffers continued from the snapshot.  The supported G-extension path is

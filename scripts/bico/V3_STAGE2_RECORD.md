@@ -159,8 +159,8 @@ Expected `P_A = (1-q_diag)*(1-tau_train)^2` under the Uniform common p0.
   A/B sample domains also change with tau, so the component losses are not a
   pure threshold comparison.
 - T3 A has the most training and highest A LR, but also the highest gradient
-  variance; T1 is B-heavy, T2 intermediate. No FID/FDD has been measured, so
-  the 25K results cannot select a final threshold.
+  variance; T1 is B-heavy, T2 intermediate.  The separate 10K FID/FDD screen
+  below selects T2; training metrics alone would not have been sufficient.
 
 ## 25K FID/FDD quality screen
 
@@ -178,9 +178,8 @@ evaluation before deciding on 100K.  Protocol for the quality screen:
 - metrics: `fid10k_full` and `dinofid10k_full` (FDD); no 100K/200K training.
 
 This is a fixed-grid quality screen, not the final Stage-7 route/time-grid
-search.  A 50K confirmation may follow if the 10K result is useful.  The 25K
-A experts are still in LR warmup, so the FID/FDD comparison must be read with
-that caveat.
+search.  T2 was subsequently confirmed at 50K.  The 25K A experts are still
+in LR warmup, so the FID/FDD comparison must be read with that caveat.
 
 Generation completed on 2026-12-20 at 08:55 for all three candidates; each
 output directory contains 10,000 PNGs.  Every candidate's `bico_nfe.json`
@@ -198,13 +197,15 @@ so the fixed grid does invoke both experts.  FID/FDD evaluation completed at
 
 T2 is best on both metrics under this fixed screen; T1 is close; T3 is much
 worse.  The 10K result is coarse, the grid is a fixed screen rather than a
-Stage-7 search, and all A experts are still in LR warmup.  A 50K confirmation
-of the leading candidate(s) has not been run.
+Stage-7 search, and all A experts are still in LR warmup.
+
+T2 50K confirmation (same protocol, seeds 0-49999, 50,000 A and 50,000 B
+calls): FID-50K `37.0960`, DINO-FID-50K `830.9514`.  This confirms T2's 10K
+lead (10K: 39.9987 / 863.5517).  T1/T3 were not run at 50K.
 
 ## What remains
 
-- The 25K training and 10K FID/FDD quality screen are complete; the 50K
-  confirmation has not been run.
+- The 25K training, 10K FID/FDD screen and T2 50K confirmation are complete.
 - The guide's next budget step (100K comparison for selected candidates, then
   200K confirmation) requires a new explicit user decision; do not start it
   here.

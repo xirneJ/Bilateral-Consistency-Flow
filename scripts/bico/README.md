@@ -274,8 +274,9 @@ The follow-up 10K FID/FDD screen is
 [STAGE2_25K_FIDFDD_REPORT.md](STAGE2_25K_FIDFDD_REPORT.md): using 10K samples
 per candidate, fixed NFE2 grid `[1.0,0.1,0.0]`, and the independent 50K val
 reference, T2 leads both metrics (FID 39.9987; DINO-FID 863.5517), T1 is
-second (45.7130; 910.0688) and T3 is much worse (324.0456; 2620.4613).  This is
-a 10K coarse screen; 50K confirmation has not been run.
+second (45.7130; 910.0688) and T3 is much worse (324.0456; 2620.4613).  T2 was
+confirmed at 50K with FID-50K 37.0960 and DINO-FID-50K 830.9514; T1/T3 were
+not run at 50K.
 
 ## Stage-1 engineering result
 
