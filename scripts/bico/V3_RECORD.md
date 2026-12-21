@@ -147,8 +147,8 @@ raw-delta task routing. No new training was launched by the code agent.
   3.119e-5/6.245e-5/9.377e-5 vs B 1e-4); T3 A has the most training but also
   higher gradient variance. The user then chose a 25K quality screen first:
   10K samples per candidate with fixed NFE2 grid `[1.0,0.1,0.0]`, using the
-  independent 50K validation reference and FID/FDD; no 100K training has been
-  started.  The 10K screen completed: FID-10K T1/T2/T3 =
+  independent 50K validation reference and FID/FDD; 100K training was not
+  started at that point.  The 10K screen completed: FID-10K T1/T2/T3 =
   45.7130/39.9987/324.0456; DINO-FID-10K = 910.0688/863.5517/2620.4613.
   T2 leads both metrics; its 50K confirmation is FID-50K `37.0960` and
   DINO-FID-50K `830.9514`.  On 2026-12-20 the user asked to keep T1/T2/T3 and
@@ -161,9 +161,13 @@ raw-delta task routing. No new training was launched by the code agent.
   disconnects; the watcher pulled latest code at 15:11 and is running the
   same 10K FID/FDD screen on tau020/tau024; it completed at 15:27 (tau020
   FID 39.3861, tau024 41.5392); the tau020 50K confirmation completed at
-  15:59 (FID 36.1148, DINO-FID 827.0090).  The 100K/200K training decision
-  remains with the user.  The earlier one-time report check was canceled after
-  T3 completed early.
+  15:59 (FID 36.1148, DINO-FID 827.0090).  The follow-up NFE=1 one-step 10K
+  screen (A only, B not called) gave FID T1/T2/tau020/tau024/T3 =
+  41.4933/38.5819/38.4218/39.8866/318.7819.  The user then chose G=100K
+  extensions for tau020 and T2; the queue started on 2026-12-21 at 16:49,
+  with tau020 running in experiment 0014 and T2 queued.  No 200K training has
+  been started.  The earlier one-time report check was canceled after T3
+  completed early.
 - Complete-state resume was smoke-tested on the C2 T2 run (G=4 -> G=5 in a
   fresh experiment directory with `bico.resume_checkpoint`); K_A/K_B and
   buffers continued from the snapshot.  The supported G-extension path is

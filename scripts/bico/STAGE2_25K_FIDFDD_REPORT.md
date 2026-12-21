@@ -1,8 +1,8 @@
 # V3 Stage-2 25K FID/FDD quality screen
 
 This is the fixed 10K-sample quality screen requested after the 25K training
-runs, with 50K confirmations of leading candidates.  It is not the Stage-7
-inference search.
+runs, with 50K confirmations of leading candidates and a separate NFE=1
+one-step check.  It is not the Stage-7 inference search.
 
 ## Protocol
 
@@ -56,6 +56,31 @@ the same protocol (seeds `0-49999`): FID-50K `36.1148`, DINO-FID-50K
 `827.0090`, both better than T2's 50K results.  tau020 is therefore the best
 25K candidate at both 10K and 50K.
 
+## NFE=1 one-step FID/FDD check
+
+The one-step check uses the same final checkpoints and `tau_route = tau_train`,
+but `custom_t_steps=[1.0,0.0]` with `num_steps=1`.  Every candidate reports
+10,000 A calls and 0 B calls (per-sample NFE=1), as expected because the single
+1.0 interval is above every training threshold.  Seeds are `0-9999`; the real
+reference is the same independent 50K validation folder.
+
+| Candidate | FID-1step | DINO-FID-1step | FID-2step (10K) | DINO-FID-2step (10K) |
+|---|---:|---:|---:|---:|
+| T1 | 41.4933 | 863.0437 | 45.7130 | 910.0688 |
+| T2 | 38.5819 | 836.3477 | 39.9987 | 863.5517 |
+| tau020 | **38.4218** | 838.5656 | 39.3861 | 861.0778 |
+| tau024 | 39.8866 | 844.6356 | 41.5392 | 871.8819 |
+| T3 | 318.7819 | 2646.0812 | 324.0456 | 2620.4613 |
+
+- One-step FID is lower than the fixed two-step 10K FID for all five
+  candidates; one-step DINO-FID is lower for T1/T2/tau020/tau024 and slightly
+  higher for T3.
+- One-step FID ranking: tau020, T2, tau024, T1, T3.  One-step DINO-FID ranking:
+  T2, tau020, tau024, T1, T3.  The two leading candidates are very close.
+- The one-step path calls only A; it cannot assess B's contribution.  The
+  better one-step numbers do not by themselves show that one-step generation
+  is generally better than the fixed two-step grid.
+
 ## Interpretation
 
 - Under the 10K screen, **tau020 is best on both FID and DINO-FID**, narrowly
@@ -76,11 +101,14 @@ the same protocol (seeds `0-49999`): FID-50K `36.1148`, DINO-FID-50K
 
 ## Next decisions
 
-No 100K/200K training was started.  Possible next steps:
+The user chose G=100K extensions for tau020 and T2 on 2026-12-21; the
+post-one-step resume queue was launched on GPU0 (tau020 first, T2 next).  No
+200K training has been started.
 
-1. G=100K training for tau020 (best 50K-confirmed candidate);
-2. G=100K comparison of tau020 and T2;
-3. Stage-7 inference route/time-grid search;
-4. stop at 25K.
+Remaining options after the 100K runs:
+
+1. 50K/one-step evaluation of the 100K checkpoints;
+2. Stage-7 inference route/time-grid search;
+3. stop at 25K/100K.
 
 The FID/FDD evaluation used GPU0 only; no other GPU was touched.

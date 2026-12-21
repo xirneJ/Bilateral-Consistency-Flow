@@ -286,8 +286,14 @@ original three runs.  `tau020` completed on 2026-12-21 01:06
 (`P_A=0.3199666`, `K_A=7999`, `K_B=17000`); `tau024` completed on 2026-12-21
 15:09 (`P_A=0.28872625`, `K_A=7218`, `K_B=17781`).  The remote queue and
 post-training watcher survived local SSH disconnects; the watcher pulled
-latest code at 15:11; the 10K FID/FDD screen completed at 15:27.  A tau020
-50K confirmation is running.
+latest code at 15:11; the 10K FID/FDD screen completed at 15:27.  The tau020
+50K confirmation completed at 15:59 (FID-50K 36.1148; DINO-FID-50K 827.0090).
+
+The NFE=1 one-step 10K check (A only; B not called) gave FID
+41.4933/38.5819/38.4218/39.8866/318.7819 for T1/T2/tau020/tau024/T3.
+On 2026-12-21 the user chose G=100K extensions for tau020 and T2; the
+post-one-step resume queue started at 16:49 with tau020 in experiment 0014
+and T2 queued next.  No 200K training has been started.
 
 ## Stage-1 engineering result
 

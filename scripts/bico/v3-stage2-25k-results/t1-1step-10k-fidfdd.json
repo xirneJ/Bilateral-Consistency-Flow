@@ -1,0 +1,22 @@
+{
+    "fid10k_full": {
+        "results": {
+            "fid10k_full_None": 41.4933192631071,
+            "fid10k_full_1x256x256_None": 41.4933192631071
+        },
+        "metric": "fid10k_full",
+        "total_time": 42.49813508987427,
+        "total_time_str": "42s",
+        "world_size": 1
+    },
+    "dinofid10k_full": {
+        "results": {
+            "dinofid10k_full_None": 863.0436618536783,
+            "dinofid10k_full_1x256x256_None": 863.0436618536783
+        },
+        "metric": "dinofid10k_full",
+        "total_time": 40.45880198478699,
+        "total_time_str": "40s",
+        "world_size": 1
+    }
+}

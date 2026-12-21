@@ -184,6 +184,24 @@ latest code and ran the same 10K fixed-grid FID/FDD screen for tau020 and
 tau024 (seeds 0-9999, independent 50K validation reference).  This is the
 established quality screen, not a new training budget and not 100K/200K.
 
+## G=100K extension (tau020 then T2)
+
+On 2026-12-21 the user chose G=100K extensions for tau020 and T2, resuming
+from their final 25K `bico-snapshot-006400000.pt` snapshots (global budget
+100,000, not a restart).  The extension uses current code `e795f22` and
+absolute resume paths.
+
+Two initial attempts need to be noted: 0012 failed because the resume path was
+relative to the new experiment directory; 0013 started with an absolute path
+but was terminated at about 16:10 so the requested one-step FID screen could
+run first.  The final queue started at 16:49:
+
+- `0014` is tau020; its first global log is `N=6,406,144`,
+  `K_A=8006/K_B=17017`, continuing the 25K `K_A=7999/K_B=17000`;
+- T2 is queued next (new experiment directory 0015 once launched);
+- remaining work is 25,600,000 - 6,400,000 = 19,200,000 samples per candidate;
+  rough total ETA is 4-4.5 days for both, under normal continuous operation.
+
 ## T3 complete
 
 - Experiment directory:
@@ -271,13 +289,34 @@ tau020 50K confirmation (same protocol): FID-50K `36.1148`, DINO-FID-50K
 `827.0090`, better than T2 on both.  tau020 is the best 50K-confirmed 25K
 candidate; T2 is second.  T1/T3/tau024 were not run at 50K.
 
+## NFE=1 one-step FID/FDD
+
+The requested one-step check used `custom_t_steps=[1.0,0.0]`, `num_steps=1`,
+`tau_route=tau_train`, EMA and seeds `0-9999`.  All five candidates report
+10,000 A calls and 0 B calls (per-sample NFE=1): the single 1.0 interval is
+above every training threshold, so only A is called.
+
+| Candidate | FID-1step | DINO-FID-1step |
+|---|---:|---:|
+| T1 | 41.4933 | 863.0437 |
+| T2 | 38.5819 | 836.3477 |
+| tau020 | **38.4218** | 838.5656 |
+| tau024 | 39.8866 | 844.6356 |
+| T3 | 318.7819 | 2646.0812 |
+
+One-step FID is lower than the fixed two-step 10K FID for all five candidates;
+one-step DINO-FID is lower for T1/T2/tau020/tau024 and slightly higher for T3.
+The leading one-step FID is tau020 (T2 a very close second); T2 leads one-step
+DINO-FID.  Because B is not called at NFE=1, these numbers cannot assess B's
+contribution.  Full comparison is in
+[STAGE2_25K_FIDFDD_REPORT.md](STAGE2_25K_FIDFDD_REPORT.md).
+
 ## What remains
 
-- The 25K training, 10K FID/FDD screen and tau020/T2 50K confirmations are
-  complete.
-- The guide's next budget step (100K comparison for selected candidates, then
-  200K confirmation) requires a new explicit user decision; do not start it
-  here.
+- The 25K training, 10K FID/FDD screen, one-step FID/FDD and tau020/T2 50K
+  confirmations are complete.
+- The tau020 + T2 G=100K extension queue is running; 200K confirmation still
+  requires a new explicit user decision.
 - **User decision (2026-12-17): after T1/T2/T3 complete, stop and report the
   25K summary; do not automatically start G=100K.**  The 100K/200K budgets
   remain pending a new explicit decision.
