@@ -168,11 +168,14 @@ The queue started on GPU0 at 2026-12-20 10:11.  `tau020` is
 
 Local SSH jobs were reset at 2026-12-20 12:11, but the remote training queue
 and the post-training watcher survived.  At 15:11 the watcher pulled latest
-code and started the tau020 10K generation; FID/FDD results are still pending.
+code and ran the 10K FID/FDD screen; it completed at 15:27.  tau020 is best on
+both 10K metrics (FID 39.3861, DINO-FID 861.0778), narrowly ahead of T2
+(39.9987 / 863.5517); tau024 is third (41.5392 / 871.8819).  A tau020 50K
+confirmation started at 15:29.
 
-A post-training watcher started at 2026-12-20 10:37.  Once both new runs have
-`run_end` and the training queue has ended, it will restore the server to the
-latest code and run the same 10K fixed-grid FID/FDD screen for tau020 and
+A post-training watcher started at 2026-12-20 10:37.  After both new runs
+reached `run_end` and the training queue ended, it restored the server to
+latest code and ran the same 10K fixed-grid FID/FDD screen for tau020 and
 tau024 (seeds 0-9999, independent 50K validation reference).  This is the
 established quality screen, not a new training budget and not 100K/200K.
 
@@ -223,8 +226,8 @@ established quality screen, not a new training budget and not 100K/200K.
 After the 25K training runs, the user chose to do a 25K FID/FDD quality
 evaluation before deciding on 100K.  Protocol for the quality screen:
 
-- exact final snapshots: `bico-snapshot-006400000.pt` for T1/T2/T3;
-- `tau_route = tau_train` (0.5 / 0.293 / 0.134);
+- exact final snapshots: `bico-snapshot-006400000.pt` for T1/T2/T3/tau020/tau024;
+- `tau_route = tau_train` (0.5 / 0.293 / 0.134 / 0.20 / 0.24);
 - `use_ema=true`;
 - NFE=2, fixed custom time grid `[1.0, 0.1, 0.0]` (A handles the 0.9 interval,
   B the 0.1 interval for every candidate; both experts are therefore used);
@@ -248,20 +251,24 @@ so the fixed grid does invoke both experts.  FID/FDD evaluation completed at
 | Candidate | FID-10K | DINO-FID-10K |
 |---|---:|---:|
 | T1 | 45.7130 | 910.0688 |
-| T2 | **39.9987** | **863.5517** |
+| T2 | 39.9987 | 863.5517 |
+| tau020 | **39.3861** | **861.0778** |
+| tau024 | 41.5392 | 871.8819 |
 | T3 | 324.0456 | 2620.4613 |
 
-T2 is best on both metrics under this fixed screen; T1 is close; T3 is much
-worse.  The 10K result is coarse, the grid is a fixed screen rather than a
-Stage-7 search, and all A experts are still in LR warmup.
+Under the 10K screen tau020 is best on both metrics, narrowly ahead of T2;
+tau024 is third.  The 10K result is coarse, the grid is a fixed screen rather
+than a Stage-7 search, and all A experts are still in LR warmup.
 
 T2 50K confirmation (same protocol, seeds 0-49999, 50,000 A and 50,000 B
-calls): FID-50K `37.0960`, DINO-FID-50K `830.9514`.  This confirms T2's 10K
-lead (10K: 39.9987 / 863.5517).  T1/T3 were not run at 50K.
+calls): FID-50K `37.0960`, DINO-FID-50K `830.9514`.  This remains the strongest
+50K-confirmed result.  tau020 50K confirmation started at 15:29; T1/T3/tau024
+were not run at 50K.
 
 ## What remains
 
-- The 25K training, 10K FID/FDD screen and T2 50K confirmation are complete.
+- The 25K training, 10K FID/FDD screen and T2 50K confirmation are complete;
+  tau020 50K confirmation is running.
 - The guide's next budget step (100K comparison for selected candidates, then
   200K confirmation) requires a new explicit user decision; do not start it
   here.

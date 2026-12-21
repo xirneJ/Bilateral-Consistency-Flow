@@ -1,13 +1,13 @@
 # V3 Stage-2 25K FID/FDD quality screen
 
 This is the fixed 10K-sample quality screen requested after the 25K training
-runs, followed by a 50K confirmation of the leading candidate T2.  It is not
-the Stage-7 inference search.
+runs, with 50K confirmations of leading candidates.  It is not the Stage-7
+inference search.
 
 ## Protocol
 
-- Checkpoints: final `bico-snapshot-006400000.pt` of T1/T2/T3.
-- `tau_route = tau_train`: 0.5 / 0.293 / 0.134.
+- Checkpoints: final `bico-snapshot-006400000.pt` of T1/T2/T3/tau020/tau024.
+- `tau_route = tau_train`: 0.5 / 0.293 / 0.134 / 0.20 / 0.24.
 - `use_ema=true`.
 - NFE=2, fixed custom time grid `[1.0, 0.1, 0.0]`: A handles the 0.9 interval
   and B the 0.1 interval for every candidate.
@@ -25,7 +25,9 @@ were active.
 | Candidate | FID-10K (50K real) | DINO-FID-10K (FDD) |
 |---|---:|---:|
 | T1 (`tau=0.500`) | 45.7130 | 910.0688 |
-| T2 (`tau=0.293`) | **39.9987** | **863.5517** |
+| T2 (`tau=0.293`) | 39.9987 | 863.5517 |
+| tau020 (`tau=0.200`) | **39.3861** | **861.0778** |
+| tau024 (`tau=0.240`) | 41.5392 | 871.8819 |
 | T3 (`tau=0.134`) | 324.0456 | 2620.4613 |
 
 Raw result JSON files are under
@@ -44,12 +46,19 @@ same protocol (`tau_route=0.293`, NFE=2, grid `[1.0,0.1,0.0]`, seeds
 
 The 50K result confirms the 10K ordering: T2's FID improves from 39.9987
 (10K) to 37.0960 (50K), and DINO-FID improves from 863.5517 to 830.9514.
-T1/T3 were not run at 50K.  T2 remains the leading 25K candidate.
+T1/T3/tau024 were not run at 50K.  T2 remains the leading 50K-confirmed 25K
+candidate.
+
+The new tau020 candidate is the best 10K candidate on both metrics by a small
+margin over T2.  A tau020 50K confirmation started on 2026-12-21 at 15:29; its
+result will determine whether the 10K lead is real.
 
 ## Interpretation
 
-- Under this fixed quality screen, **T2 is best on both FID and DINO-FID**.
-- T1 is close but worse (FID about 14% higher; DINO-FID about 5% higher).
+- Under the 10K screen, **tau020 is best on both FID and DINO-FID**, narrowly
+  ahead of T2; tau024 is third; T1 is fourth; T3 is much worse.
+- T2 has the stronger 50K-confirmed result so far (FID 37.0960, DINO-FID
+  830.9514); tau020's 50K confirmation is pending.
 - T3 is much worse (about 8.1x T2 FID and 3.0x T2 DINO-FID), despite giving A
   the most training and the highest A learning rate.  T3 also had the highest
   A gradient variance; this quality result is consistent with T3's A being
@@ -58,17 +67,18 @@ T1/T3 were not run at 50K.  T2 remains the leading 25K candidate.
   affected by inference-grid mismatch; the guide's Stage-7 route/time-grid
   search has not been run.  The 25K checkpoints also have A still inside the
   10K LR warmup.
-- The 10K screen is coarse; T2 has now been confirmed at 50K (FID 37.0960,
-  DINO-FID 830.9514).  T1/T3 remain 10K-only.  A Stage-7 inference-grid
+- The 10K screen is coarse.  T2 has been confirmed at 50K; tau020 is being
+  confirmed at 50K; T1/T3/tau024 remain 10K-only.  A Stage-7 inference-grid
   search has not been run.
 
 ## Next decisions
 
 No 100K/200K training was started.  Possible next steps:
 
-1. G=100K training for T2 (50K FID/FDD confirmation is done);
-2. G=100K comparison of T1 and T2;
-3. Stage-7 inference route/time-grid search around T2;
-4. stop at 25K.
+1. finish the tau020 50K confirmation;
+2. G=100K training for the best 50K-confirmed candidate (currently T2);
+3. G=100K comparison if a second candidate is selected;
+4. Stage-7 inference route/time-grid search;
+5. stop at 25K.
 
 The FID/FDD evaluation used GPU0 only; no other GPU was touched.

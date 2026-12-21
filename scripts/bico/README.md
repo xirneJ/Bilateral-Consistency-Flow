@@ -273,10 +273,11 @@ quality decision.
 The follow-up 10K FID/FDD screen is
 [STAGE2_25K_FIDFDD_REPORT.md](STAGE2_25K_FIDFDD_REPORT.md): using 10K samples
 per candidate, fixed NFE2 grid `[1.0,0.1,0.0]`, and the independent 50K val
-reference, T2 leads both metrics (FID 39.9987; DINO-FID 863.5517), T1 is
-second (45.7130; 910.0688) and T3 is much worse (324.0456; 2620.4613).  T2 was
-confirmed at 50K with FID-50K 37.0960 and DINO-FID-50K 830.9514; T1/T3 were
-not run at 50K.
+reference, tau020 leads both 10K metrics (FID 39.3861; DINO-FID 861.0778)
+narrowly ahead of T2 (39.9987; 863.5517); tau024 is third (41.5392; 871.8819),
+T1 is fourth (45.7130; 910.0688) and T3 is much worse (324.0456; 2620.4613).
+T2 has the strongest 50K confirmation so far (FID-50K 37.0960; DINO-FID-50K
+830.9514); tau020 50K is running.  T1/T3/tau024 were not run at 50K.
 
 Two further Stage-2 refinement candidates, `bico-v3-c2-tau020` (tau 0.20) and
 `bico-v3-c2-tau024` (tau 0.24), were requested on 2026-12-20.  They keep
@@ -285,8 +286,8 @@ original three runs.  `tau020` completed on 2026-12-21 01:06
 (`P_A=0.3199666`, `K_A=7999`, `K_B=17000`); `tau024` completed on 2026-12-21
 15:09 (`P_A=0.28872625`, `K_A=7218`, `K_B=17781`).  The remote queue and
 post-training watcher survived local SSH disconnects; the watcher pulled
-latest code at 15:11 and is running the same 10K FID/FDD screen on both new
-candidates.
+latest code at 15:11; the 10K FID/FDD screen completed at 15:27.  A tau020
+50K confirmation is running.
 
 ## Stage-1 engineering result
 
