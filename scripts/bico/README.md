@@ -296,7 +296,9 @@ post-one-step resume queue started at 16:49 with tau020 in experiment 0014.
 At 19:08 the user changed to short/medium determination first; the 100K
 queue was stopped before its 9.6M checkpoint.  A G=5K p0 short screen with
 fixed tau=0.20 (control/q025/poff/q025+poff) started at 19:10, with a
-post-short one-step/two-step FID watcher.  No 100K or 200K run is active.
+post-short one-step/two-step FID watcher.  A G=25K medium chain
+(q025/poff/q025_poff) and its FID watcher wait for the short FID marker.
+No 100K or 200K run is active.
 
 ## Stage-1 engineering result
 

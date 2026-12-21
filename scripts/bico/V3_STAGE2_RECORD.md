@@ -251,6 +251,12 @@ ends it will run both NFE=1 and fixed NFE=2 10K FID/FDD on each of the four
 final 5K snapshots (seeds 0-9999, independent 50K reference), then report the
 short-screen comparison.
 
+A medium chain waits for the short FID marker and then runs the three
+non-control arms (`q025`, `poff`, `q025_poff`) at G=25,000 with the same
+fixed tau=0.20 and the same p0 settings; the existing tau020 25K run is the
+control.  A second watcher then runs NFE=1 and NFE=2 10K FID on the three
+medium final snapshots.  No 100K training has been queued by this chain.
+
 The control arm (0015) completed at 2026-12-21 22:02: `N=1,280,000`,
 `P_A=0.3194227`, `K_A=1597/K_B=3402`, discarded 0/0, final snapshot
 `.../0015-.../output/bico-snapshot-001280000.pt`.  q025 (0016) is running; at

@@ -169,8 +169,10 @@ raw-delta task routing. No new training was launched by the code agent.
   short/medium determination first; the 100K queue was stopped before the
   9.6M checkpoint, and no 100K run is active.  A G=5K p0 short screen with
   fixed tau=0.20 (control/q025/poff/q025+poff) started at 19:10, with a
-  post-short one-step/two-step FID watcher.  No 200K training has been started.
-  The earlier one-time report check was canceled after T3 completed early.
+  post-short one-step/two-step FID watcher.  A chained G=25K medium run
+  (q025/poff/q025_poff) and its FID watcher await the short FID marker; no
+  100K/200K training is queued.  The earlier one-time report check was
+  canceled after T3 completed early.
 - Complete-state resume was smoke-tested on the C2 T2 run (G=4 -> G=5 in a
   fresh experiment directory with `bico.resume_checkpoint`); K_A/K_B and
   buffers continued from the snapshot.  The supported G-extension path is
