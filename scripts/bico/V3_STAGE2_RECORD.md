@@ -219,12 +219,26 @@ currently active.
 With `tau_train` fixed at 0.20 (no boundary change), four short arms were
 launched on 2026-12-21 at 19:10 using code `e795f22`:
 
-| Arm | config | q_diag | off-diagonal |
-|---|---|---:|---|
-| control | `bico-v3-c2` | 0.50 | uniform |
-| q025 | `bico-v3-c2-q025` | 0.25 | uniform |
-| poff | `bico-v3-c2-poff-logitnorm` | 0.50 | logitnorm triangle |
-| q025_poff | `bico-v3-c2-poff-logitnorm` + `bico.q_diag=0.25` | 0.25 | logitnorm triangle |
+| Arm | config | q_diag | off-diagonal | P_A / P_B | B off-diag | B diag fraction |
+|---|---|---:|---|---:|---:|---:|
+| control | `bico-v3-c2` | 0.50 | uniform | 0.320 / 0.680 | 0.180 | 73.5% |
+| q025 | `bico-v3-c2-q025` | 0.25 | uniform | 0.481 / 0.519 | 0.270 | 48.0% |
+| poff | `bico-v3-c2-poff-logitnorm` | 0.50 | logitnorm triangle | 0.252 / 0.748 | 0.248 | 66.8% |
+| q025_poff | `bico-v3-c2-poff-logitnorm` + `bico.q_diag=0.25` | 0.25 | logitnorm triangle | 0.378 / 0.622 | 0.373 | 40.1% |
+
+The P_A/P_B entries are a 1M-sample CPU Monte Carlo of the actual sampler at
+fixed tau=0.20.  They already show the tradeoff that the training must test:
+
+- control is A-underweighted and B-diagonal-heavy;
+- q025 makes total K nearly equal, but A still gets more non-diagonal samples;
+- poff gives A/B almost equal non-diagonal counts, but B total remains 0.748;
+- q025_poff gives A/B almost equal non-diagonal counts (0.378 vs 0.373) and
+  reduces B's diagonal fraction to 40.1%, but B total is still 0.622.
+
+At G=25K the expected A/B update counts from these probabilities are about
+8.0K/17.0K, 12.0K/13.0K, 6.3K/18.7K and 9.4K/15.6K respectively.  Only q025
+would put both experts above the 10K warmup by 25K; this is why it is the most
+direct arm for testing "equal total training".
 
 All start from the raw official init, budget `G=5,000`, checkpoint every 3.2M
 (only final at this budget), same seed.  Control is running in experiment
