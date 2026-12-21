@@ -251,6 +251,12 @@ ends it will run both NFE=1 and fixed NFE=2 10K FID/FDD on each of the four
 final 5K snapshots (seeds 0-9999, independent 50K reference), then report the
 short-screen comparison.
 
+The control arm (0015) completed at 2026-12-21 22:02: `N=1,280,000`,
+`P_A=0.3194227`, `K_A=1597/K_B=3402`, discarded 0/0, final snapshot
+`.../0015-.../output/bico-snapshot-001280000.pt`.  q025 (0016) is running; at
+22:08 it was at `N=40,960` with `P_A=0.4772` and `K_A=76/K_B=83`.  poff and
+q025_poff are queued after it.
+
 ## T3 complete
 
 - Experiment directory:
