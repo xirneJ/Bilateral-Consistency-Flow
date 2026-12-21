@@ -201,6 +201,12 @@ run first.  The final queue started at 16:49:
 - T2 is queued next (new experiment directory 0015 once launched);
 - remaining work is 25,600,000 - 6,400,000 = 19,200,000 samples per candidate;
   rough total ETA is 4-4.5 days for both, under normal continuous operation.
+- checkpoint cadence is `checkpoint_every_global_samples=3200000` (G=12,500).
+  The existing 25K snapshots at 3.2M/6.4M are retained; the 100K extensions
+  will retain snapshots at 9.6M, 12.8M, 16.0M, 19.2M, 22.4M and 25.6M samples.
+  No snapshot is deleted or overwritten; later fixed-seed 10K one-step and
+  two-step FID/FDD can be computed at every retained checkpoint for a
+  training trend.
 
 ## T3 complete
 

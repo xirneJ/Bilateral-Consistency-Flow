@@ -99,6 +99,17 @@ reference is the same independent 50K validation folder.
 - The 10K screen is coarse.  tau020 and T2 have 50K confirmations; T1, T3 and
   tau024 remain 10K-only.  A Stage-7 inference-grid search has not been run.
 
+## Checkpoint/FID trend plan
+
+The G=100K extensions use `checkpoint_every_global_samples=3200000` (G=12,500)
+and retain every snapshot.  The existing 25K snapshots at 3.2M/6.4M samples are
+kept; the extensions will add snapshots at 9.6M, 12.8M, 16.0M, 19.2M, 22.4M
+and 25.6M samples.  The planned trend evaluation uses the same fixed 10K
+seeds and the same NFE=1 protocol (and optionally the fixed two-step grid) for
+each retained checkpoint, so the FID/FDD points are comparable.  This
+evaluation is done offline after/at checkpoints to avoid interfering with
+training.
+
 ## Next decisions
 
 The user chose G=100K extensions for tau020 and T2 on 2026-12-21; the
