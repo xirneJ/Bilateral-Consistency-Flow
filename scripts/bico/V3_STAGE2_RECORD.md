@@ -149,7 +149,11 @@ The queue started on GPU0 at 2026-12-20 10:11.  `tau020` is
 - routed A=2,047,786, B=4,352,214; `diag_routed_B=3,199,038`;
 - discarded 0/0;
 - final checkpoint:
-  `.../0010-.../output/bico-snapshot-006400000.pt`.
+  `.../0010-.../output/bico-snapshot-006400000.pt`;
+- training diagnostics (24,999 updates, no non-finite values):
+  A mean `loss_tfm=1.1710`, final 1.1185, mean `grad_norm=0.2858`,
+  max 1.108, final LR `7.999e-5`; B mean `loss_tfm=0.9461`, final 0.9443,
+  mean `grad_norm=0.1704`, max 0.6609, final LR `1e-4`.
 
 `tau024` (`experiments/0011-...-tau024-G25000-1fbe8ca-dirty`) started at
 01:06.  At the 09:05 check: `N=3,637,248`, `P_A=0.2885` (theory 0.2888),
