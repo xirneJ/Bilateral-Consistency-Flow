@@ -281,9 +281,11 @@ not run at 50K.
 Two further Stage-2 refinement candidates, `bico-v3-c2-tau020` (tau 0.20) and
 `bico-v3-c2-tau024` (tau 0.24), were requested on 2026-12-20.  They keep
 T1/T2/T3 and use the same `G=25K` budget and training code `1fbe8ca` as the
-original three runs.  The GPU0 queue started at 10:11; `tau020` is running in
-experiment 0010 and `tau024` is queued next.  A post-training watcher will run
-the same 10K FID/FDD screen on both new candidates after their 25K runs end.
+original three runs.  `tau020` completed on 2026-12-21 01:06
+(`P_A=0.3199666`, `K_A=7999`, `K_B=17000`); `tau024` is still running.  The
+remote queue and post-training watcher survived local SSH disconnects; the
+watcher will run the same 10K FID/FDD screen on both new candidates after
+their 25K runs end.
 
 ## Stage-1 engineering result
 

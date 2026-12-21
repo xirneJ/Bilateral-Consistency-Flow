@@ -140,10 +140,25 @@ commit.  The existing T1/T2/T3 runs remain in the comparison.
 
 The queue started on GPU0 at 2026-12-20 10:11.  `tau020` is
 `experiments/0010-imagenet_folder_dit_v3-stage2-tau020-G25000-1fbe8ca-dirty`
-(its saved config has `tau_train: 0.2`); `tau024` is queued next.  First
-global log at `N=8192`: routed A=2596/B=5596 (`P_A=0.3169` vs theory 0.3200),
-`diag_routed_B=4077`, `K_A=10/K_B=21`, discarded 0/0; training is functioning
-normally.  No FID/FDD has been run for the new candidates yet.
+(saved config `tau_train: 0.2`).  It completed on 2026-12-21 at 01:06
+(duration about 14h55m):
+
+- `N_sampled=6,400,000`, `P_A=0.3199665625` (theory 0.3200),
+  `P_B=0.6800334375`;
+- `K_A=7999`, `K_B=17000` (sum 24,999; residual buffers 42/214);
+- routed A=2,047,786, B=4,352,214; `diag_routed_B=3,199,038`;
+- discarded 0/0;
+- final checkpoint:
+  `.../0010-.../output/bico-snapshot-006400000.pt`.
+
+`tau024` (`experiments/0011-...-tau024-G25000-1fbe8ca-dirty`) started at
+01:06.  At the 09:05 check: `N=3,637,248`, `P_A=0.2885` (theory 0.2888),
+`K_A=4098/K_B=10109`, no discards, first 3.2M checkpoint written at 08:07;
+`run_end` is not reached.  Its ETA is around 2026-12-21 15:00-16:00.
+
+Local SSH jobs were reset at 2026-12-20 12:11, but the remote training queue
+and the post-training watcher survived and are still running.  No new FID/FDD
+has been produced yet.
 
 A post-training watcher started at 2026-12-20 10:37.  Once both new runs have
 `run_end` and the training queue has ended, it will restore the server to the
