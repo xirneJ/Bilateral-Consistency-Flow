@@ -152,11 +152,11 @@ raw-delta task routing. No new training was launched by the code agent.
   add `tau_train=0.20` and `0.24` refinement candidates at the same Stage-2
   `G=25K` budget; the queue started on GPU0 on 2026-12-20 10:11 with training
   code `1fbe8ca`, matching T1/T2/T3.  `tau020` completed on 2026-12-21 01:06
-  (`P_A=0.3199666`, `K_A=7999`, `K_B=17000`); `tau024` was at
-  `N=3,637,248` when checked at 09:05 and is still running.  The remote
+  (`P_A=0.3199666`, `K_A=7999`, `K_B=17000`); `tau024` completed on
+  2026-12-21 15:09 (`P_A=0.28872625`, `K_A=7218`, `K_B=17781`).  The remote
   training queue and the post-training watcher survived the local SSH
-  disconnects; the watcher will run the same 10K FID/FDD screen on
-  tau020/tau024 after both 25K runs finish.  The 100K/200K training decision
+  disconnects; the watcher pulled latest code at 15:11 and is running the
+  same 10K FID/FDD screen on tau020/tau024.  The 100K/200K training decision
   remains with the user.  The earlier one-time report check was canceled after
   T3 completed early.
 - Complete-state resume was smoke-tested on the C2 T2 run (G=4 -> G=5 in a

@@ -155,14 +155,20 @@ The queue started on GPU0 at 2026-12-20 10:11.  `tau020` is
   max 1.108, final LR `7.999e-5`; B mean `loss_tfm=0.9461`, final 0.9443,
   mean `grad_norm=0.1704`, max 0.6609, final LR `1e-4`.
 
-`tau024` (`experiments/0011-...-tau024-G25000-1fbe8ca-dirty`) started at
-01:06.  At the 09:05 check: `N=3,637,248`, `P_A=0.2885` (theory 0.2888),
-`K_A=4098/K_B=10109`, no discards, first 3.2M checkpoint written at 08:07;
-`run_end` is not reached.  Its ETA is around 2026-12-21 15:00-16:00.
+`tau024` (`experiments/0011-...-tau024-G25000-1fbe8ca-dirty`) completed on
+2026-12-21 at 15:09 (duration about 14h03m):
+
+- `N_sampled=6,400,000`, `P_A=0.28872625` (theory 0.2888),
+  `P_B=0.71127375`;
+- `K_A=7218`, `K_B=17781` (sum 24,999; residual buffers 40/216);
+- routed A=1,847,848, B=4,552,152; `diag_routed_B=3,199,038`;
+- discarded 0/0;
+- final checkpoint:
+  `.../0011-.../output/bico-snapshot-006400000.pt`.
 
 Local SSH jobs were reset at 2026-12-20 12:11, but the remote training queue
-and the post-training watcher survived and are still running.  No new FID/FDD
-has been produced yet.
+and the post-training watcher survived.  At 15:11 the watcher pulled latest
+code and started the tau020 10K generation; FID/FDD results are still pending.
 
 A post-training watcher started at 2026-12-20 10:37.  Once both new runs have
 `run_end` and the training queue has ended, it will restore the server to the
