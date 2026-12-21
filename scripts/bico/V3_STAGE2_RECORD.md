@@ -372,6 +372,24 @@ DINO-FID.  Because B is not called at NFE=1, these numbers cannot assess B's
 contribution.  Full comparison is in
 [STAGE2_25K_FIDFDD_REPORT.md](STAGE2_25K_FIDFDD_REPORT.md).
 
+## Planned Stage-7 inference grid (not run yet)
+
+Once the p0 medium runs select a 25K checkpoint, the inference protocol will
+be searched on that fixed checkpoint without new training.  The starting grid
+for the current `tau_train=0.20` is:
+
+- NFE=1: `[1, 0]` (already measured for the 25K stage-2 checkpoints);
+- NFE=2, A then B (`1-t_m>tau`, `t_m<=tau`): `t_m in {0.05, 0.10, 0.15, 0.20}`;
+- NFE=2, B then A (`1-t_m<=tau`, `t_m>tau`): `t_m in {0.80, 0.90}`;
+  uniform `t_m=0.50` would call A on both intervals and is a diagnostic only;
+- NFE=3: `[1, 0.8, 0.2, 0]`, `[1, 0.9, 0.4, 0]`, `[1, 0.6, 0.2, 0]`;
+- `tau_route` around the training threshold: `{0.15, 0.18, 0.20, 0.22, 0.25}`.
+
+Every point uses 10K generated samples, seeds `0-9999`, the independent 50K
+reference, and NFE_A/NFE_B accounting; if both experts are not called the
+point is only a diagnostic.  The winner will be confirmed at 50K.  This is
+inference-only and does not start a long training run.
+
 ## What remains
 
 - The 25K training, 10K FID/FDD screen, one-step FID/FDD and tau020/T2 50K
