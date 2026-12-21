@@ -164,7 +164,11 @@ The queue started on GPU0 at 2026-12-20 10:11.  `tau020` is
 - routed A=1,847,848, B=4,552,152; `diag_routed_B=3,199,038`;
 - discarded 0/0;
 - final checkpoint:
-  `.../0011-.../output/bico-snapshot-006400000.pt`.
+  `.../0011-.../output/bico-snapshot-006400000.pt`;
+- training diagnostics (24,999 updates, no non-finite values):
+  A mean `loss_tfm=1.1897`, final 1.1790, mean `grad_norm=0.2838`,
+  max 1.150, final LR `7.218e-5`; B mean `loss_tfm=0.9484`, final 0.9414,
+  mean `grad_norm=0.1770`, max 0.6510, final LR `1e-4`.
 
 Local SSH jobs were reset at 2026-12-20 12:11, but the remote training queue
 and the post-training watcher survived.  At 15:11 the watcher pulled latest
