@@ -208,6 +208,35 @@ run first.  The final queue started at 16:49:
   two-step FID/FDD can be computed at every retained checkpoint for a
   training trend.
 
+On 2026-12-21 19:08 the user changed the plan: do all short/medium
+determinations first and do not advance the existing groups into 100K.  The
+100K queue was stopped.  0014's last global log was `N=7,438,336`; it did not
+reach the 9.6M checkpoint.  0012/0013/0014 are not continued; no 100K run is
+currently active.
+
+## Short p0 screening at G=5,000
+
+With `tau_train` fixed at 0.20 (no boundary change), four short arms were
+launched on 2026-12-21 at 19:10 using code `e795f22`:
+
+| Arm | config | q_diag | off-diagonal |
+|---|---|---:|---|
+| control | `bico-v3-c2` | 0.50 | uniform |
+| q025 | `bico-v3-c2-q025` | 0.25 | uniform |
+| poff | `bico-v3-c2-poff-logitnorm` | 0.50 | logitnorm triangle |
+| q025_poff | `bico-v3-c2-poff-logitnorm` + `bico.q_diag=0.25` | 0.25 | logitnorm triangle |
+
+All start from the raw official init, budget `G=5,000`, checkpoint every 3.2M
+(only final at this budget), same seed.  Control is running in experiment
+0015; the other arms follow in the queue.  This is a short screen; no 100K
+training is running.  The 5K arms will be evaluated for K/LR/gradient
+diagnostics and fixed-seed FID before any medium run is promoted.
+
+A post-short FID watcher started at 2026-12-21 19:11.  After the short queue
+ends it will run both NFE=1 and fixed NFE=2 10K FID/FDD on each of the four
+final 5K snapshots (seeds 0-9999, independent 50K reference), then report the
+short-screen comparison.
+
 ## T3 complete
 
 - Experiment directory:
@@ -321,8 +350,8 @@ contribution.  Full comparison is in
 
 - The 25K training, 10K FID/FDD screen, one-step FID/FDD and tau020/T2 50K
   confirmations are complete.
-- The tau020 + T2 G=100K extension queue is running; 200K confirmation still
-  requires a new explicit user decision.
+- 100K extensions are paused; the requested G=5K p0 short screen is running.
+  200K confirmation requires a new explicit user decision and is not started.
 - **User decision (2026-12-17): after T1/T2/T3 complete, stop and report the
   25K summary; do not automatically start G=100K.**  The 100K/200K budgets
   remain pending a new explicit decision.

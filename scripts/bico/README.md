@@ -292,9 +292,11 @@ latest code at 15:11; the 10K FID/FDD screen completed at 15:27.  The tau020
 The NFE=1 one-step 10K check (A only; B not called) gave FID
 41.4933/38.5819/38.4218/39.8866/318.7819 for T1/T2/tau020/tau024/T3.
 On 2026-12-21 the user chose G=100K extensions for tau020 and T2; the
-post-one-step resume queue started at 16:49 with tau020 in experiment 0014
-and T2 queued next.  Checkpoints are retained every 3.2M samples for a
-fixed-seed FID trend.  No 200K training has been started.
+post-one-step resume queue started at 16:49 with tau020 in experiment 0014.
+At 19:08 the user changed to short/medium determination first; the 100K
+queue was stopped before its 9.6M checkpoint.  A G=5K p0 short screen with
+fixed tau=0.20 (control/q025/poff/q025+poff) started at 19:10, with a
+post-short one-step/two-step FID watcher.  No 100K or 200K run is active.
 
 ## Stage-1 engineering result
 

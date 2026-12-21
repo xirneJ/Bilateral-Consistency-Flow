@@ -101,25 +101,27 @@ reference is the same independent 50K validation folder.
 
 ## Checkpoint/FID trend plan
 
-The G=100K extensions use `checkpoint_every_global_samples=3200000` (G=12,500)
-and retain every snapshot.  The existing 25K snapshots at 3.2M/6.4M samples are
-kept; the extensions will add snapshots at 9.6M, 12.8M, 16.0M, 19.2M, 22.4M
-and 25.6M samples.  The planned trend evaluation uses the same fixed 10K
-seeds and the same NFE=1 protocol (and optionally the fixed two-step grid) for
-each retained checkpoint, so the FID/FDD points are comparable.  This
-evaluation is done offline after/at checkpoints to avoid interfering with
-training.
+The G=100K extensions (currently paused) use
+`checkpoint_every_global_samples=3200000` (G=12,500) and retain every snapshot.
+The existing 25K snapshots at 3.2M/6.4M samples are kept; if extensions resume
+they will add snapshots at 9.6M, 12.8M, 16.0M, 19.2M, 22.4M and 25.6M samples.
+The planned trend evaluation uses the same fixed 10K seeds and the same NFE=1
+protocol (and optionally the fixed two-step grid) for each retained checkpoint,
+so the FID/FDD points are comparable.  This evaluation is done offline
+after/at checkpoints to avoid interfering with training.
 
 ## Next decisions
 
-The user chose G=100K extensions for tau020 and T2 on 2026-12-21; the
-post-one-step resume queue was launched on GPU0 (tau020 first, T2 next).  No
-200K training has been started.
+The user chose G=100K extensions for tau020 and T2 on 2026-12-21, then at
+19:08 changed the plan to short/medium determination first.  The 100K queue
+was stopped before its 9.6M checkpoint; no 100K or 200K run is active.
 
-Remaining options after the 100K runs:
+Currently running: a G=5K p0 short screen at fixed tau=0.20 with four arms
+(control, q025, poff, q025+poff).  Remaining options after that screen:
 
-1. 50K/one-step evaluation of the 100K checkpoints;
-2. Stage-7 inference route/time-grid search;
-3. stop at 25K/100K.
+1. 25K medium confirmation of selected p0 arms;
+2. G=100K extension only for finalists;
+3. Stage-7 inference route/time-grid search;
+4. stop at 25K/100K.
 
 The FID/FDD evaluation used GPU0 only; no other GPU was touched.

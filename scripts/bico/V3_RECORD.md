@@ -164,11 +164,13 @@ raw-delta task routing. No new training was launched by the code agent.
   15:59 (FID 36.1148, DINO-FID 827.0090).  The follow-up NFE=1 one-step 10K
   screen (A only, B not called) gave FID T1/T2/tau020/tau024/T3 =
   41.4933/38.5819/38.4218/39.8866/318.7819.  The user then chose G=100K
-  extensions for tau020 and T2; the queue started on 2026-12-21 at 16:49,
-  with tau020 running in experiment 0014 and T2 queued.  Checkpoints are
-  retained every 3.2M samples for the FID trend (9.6M through 25.6M in the
-  extensions).  No 200K training has been started.  The earlier one-time
-  report check was canceled after T3 completed early.
+  extensions for tau020 and T2; the queue started on 2026-12-21 at 16:49
+  with tau020 in experiment 0014.  On 19:08 the user changed the plan to
+  short/medium determination first; the 100K queue was stopped before the
+  9.6M checkpoint, and no 100K run is active.  A G=5K p0 short screen with
+  fixed tau=0.20 (control/q025/poff/q025+poff) started at 19:10, with a
+  post-short one-step/two-step FID watcher.  No 200K training has been started.
+  The earlier one-time report check was canceled after T3 completed early.
 - Complete-state resume was smoke-tested on the C2 T2 run (G=4 -> G=5 in a
   fresh experiment directory with `bico.resume_checkpoint`); K_A/K_B and
   buffers continued from the snapshot.  The supported G-extension path is
