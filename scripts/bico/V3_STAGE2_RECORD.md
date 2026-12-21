@@ -240,28 +240,38 @@ At G=25K the expected A/B update counts from these probabilities are about
 would put both experts above the 10K warmup by 25K; this is why it is the most
 direct arm for testing "equal total training".
 
-All start from the raw official init, budget `G=5,000`, checkpoint every 3.2M
-(only final at this budget), same seed.  Control is running in experiment
-0015; the other arms follow in the queue.  This is a short screen; no 100K
-training is running.  The 5K arms will be evaluated for K/LR/gradient
-diagnostics and fixed-seed FID before any medium run is promoted.
+All four arms completed, starting from the raw official init with budget
+`G=5,000` and the same seed (checkpoint every 3.2M, so only the final at this
+budget):
 
-A post-short FID watcher started at 2026-12-21 19:11.  After the short queue
-ends it will run both NFE=1 and fixed NFE=2 10K FID/FDD on each of the four
-final 5K snapshots (seeds 0-9999, independent 50K reference), then report the
-short-screen comparison.
+| Arm | Folder | Completed | P_A actual | K_A / K_B | diag routed B | discarded |
+|---|---|---|---:|---:|---:|---:|
+| control | 0015 | 2026-12-21 22:02 | 0.3194227 | 1597 / 3402 | 640585 | 0/0 |
+| q025 | 0016 | 2026-12-22 00:54 | 0.4798977 | 2399 / 2600 | 319774 | 0/0 |
+| poff | 0017 | 2026-12-22 03:46 | 0.2512086 | 1256 / 3743 | 640585 | 0/0 |
+| q025_poff | 0018 | 2026-12-22 06:41 | 0.3775313 | 1887 / 3112 | 319774 | 0/0 |
 
-A medium chain waits for the short FID marker and then runs the three
-non-control arms (`q025`, `poff`, `q025_poff`) at G=25,000 with the same
-fixed tau=0.20 and the same p0 settings; the existing tau020 25K run is the
-control.  A second watcher then runs NFE=1 and NFE=2 10K FID on the three
-medium final snapshots.  No 100K training has been queued by this chain.
+These reproduce the Monte-Carlo expectations.  The full 5K screen therefore
+shows the intended sample-budget ordering: q025 raises A to 48% of updates,
+poff keeps A at 25% while giving B about the same non-diagonal count as A, and
+q025_poff gives A about 38% with B only 40% diagonal.  No short FID exists yet.
 
-The control arm (0015) completed at 2026-12-21 22:02: `N=1,280,000`,
-`P_A=0.3194227`, `K_A=1597/K_B=3402`, discarded 0/0, final snapshot
-`.../0015-.../output/bico-snapshot-001280000.pt`.  q025 (0016) is running; at
-22:08 it was at `N=40,960` with `P_A=0.4772` and `K_A=76/K_B=83`.  poff and
-q025_poff are queued after it.
+The original post-short FID watcher had a glob bug: its pattern
+`*-v3-short-<label>-...` did not match directories named
+`0015-imagenet_folder_dit_v3-short-...` (underscore before `v3`).  At 06:41 it
+logged `ERROR no dir` for all four arms and wrote `SHORT_POSTFID_DONE` without
+generating FID.  The old medium chain saw that marker and started q025 25K at
+06:43 in experiment 0019; that partial run had reached `N=483,328` and had no
+checkpoint when it was terminated at 07:50.  The old medium FID watcher had
+the same glob bug.
+
+A corrected short-FID runner was launched at 07:51 on GPU0 (glob
+`*v3-short-<label>-...`, 10K seeds 0-9999, both NFE=1 and fixed NFE=2).  A new
+full 2x2 medium chain (q025 / poff / q025_poff, G=25K; existing tau020 is the
+control) and a corrected medium FID watcher wait for its `SHORT_FID_DONE`
+marker.  Partial experiment 0019 is not counted as a medium result and will
+not be used by the FID watcher (it has no final snapshot).  No 100K training
+has been queued.
 
 ## T3 complete
 

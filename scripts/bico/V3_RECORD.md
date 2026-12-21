@@ -168,9 +168,12 @@ raw-delta task routing. No new training was launched by the code agent.
   with tau020 in experiment 0014.  On 19:08 the user changed the plan to
   short/medium determination first; the 100K queue was stopped before the
   9.6M checkpoint, and no 100K run is active.  A G=5K p0 short screen with
-  fixed tau=0.20 (control/q025/poff/q025+poff) started at 19:10, with a
-  post-short one-step/two-step FID watcher.  A chained G=25K medium run
-  (q025/poff/q025_poff) and its FID watcher await the short FID marker; no
+  fixed tau=0.20 (control/q025/poff/q025+poff) started at 19:10; all four
+  arms completed by 2026-12-22 06:41.  The first post-short FID watcher had a
+  glob bug and produced no FID; its premature marker let the old medium chain
+  start q025 25K in 0019, which was terminated at 07:50 before a checkpoint.
+  A corrected short-FID runner started at 07:51, and the new 25K medium 2x2
+  chain plus corrected FID watcher wait for its `SHORT_FID_DONE` marker.  No
   100K/200K training is queued.  The earlier one-time report check was
   canceled after T3 completed early.
 - Complete-state resume was smoke-tested on the C2 T2 run (G=4 -> G=5 in a

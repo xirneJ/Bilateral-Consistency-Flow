@@ -116,12 +116,15 @@ The user chose G=100K extensions for tau020 and T2 on 2026-12-21, then at
 19:08 changed the plan to short/medium determination first.  The 100K queue
 was stopped before its 9.6M checkpoint; no 100K or 200K run is active.
 
-Currently running: a G=5K p0 short screen at fixed tau=0.20 with four arms
-(control, q025, poff, q025+poff).  Remaining options after that screen:
+A G=5K p0 short screen at fixed tau=0.20 (control, q025, poff,
+q025+poff) completed all four arms by 2026-12-22 06:41.  Its first FID watcher
+had a glob bug and produced no FID; a corrected short-FID runner started at
+07:51.  The full 25K medium 2x2 chain and corrected FID watcher wait for that
+short FID; the partial 0019 q025 25K start was terminated before its first
+checkpoint.  Remaining options after the short/medium screen:
 
-1. 25K medium confirmation of selected p0 arms;
-2. G=100K extension only for finalists;
-3. Stage-7 inference route/time-grid search;
-4. stop at 25K/100K.
+1. G=100K extension only for finalists;
+2. Stage-7 inference route/time-grid search;
+3. stop at 25K/100K.
 
 The FID/FDD evaluation used GPU0 only; no other GPU was touched.
