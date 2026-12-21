@@ -122,9 +122,10 @@ raw-delta task routing. No new training was launched by the code agent.
   model result).  A 25K 10K-sample FID/FDD quality screen has now been run.
   Under 10K, tau020 is best (FID 39.3861, DINO-FID 861.0778), narrowly ahead
   of T2 (39.9987 / 863.5517); tau024 is third (41.5392 / 871.8819).  T2 was
-  confirmed at 50K: FID-50K `37.0960`, DINO-FID-50K `830.9514`, the strongest
-  50K-confirmed result so far.  tau020 50K confirmation is running; T1/T3
-  and tau024 were not run at 50K.  See
+  confirmed at 50K: FID-50K `37.0960`, DINO-FID-50K `830.9514`.  tau020 was
+  then confirmed at 50K with FID-50K `36.1148` and DINO-FID-50K `827.0090`,
+  better than T2; tau020 is the best 50K-confirmed 25K candidate and T2 is
+  second.  T1/T3 and tau024 were not run at 50K.  See
   [STAGE2_25K_FIDFDD_REPORT.md](STAGE2_25K_FIDFDD_REPORT.md).
 - Stage-1 C2 T2 and C1 engineering runs at G=1K completed on GPU0 after
   explicit user authorization.  Results, checkpoint paths, provisional expert
@@ -159,9 +160,10 @@ raw-delta task routing. No new training was launched by the code agent.
   training queue and the post-training watcher survived the local SSH
   disconnects; the watcher pulled latest code at 15:11 and is running the
   same 10K FID/FDD screen on tau020/tau024; it completed at 15:27 (tau020
-  FID 39.3861, tau024 41.5392), and a tau020 50K confirmation started at
-  15:29.  The 100K/200K training decision remains with the user.  The earlier
-  one-time report check was canceled after T3 completed early.
+  FID 39.3861, tau024 41.5392); the tau020 50K confirmation completed at
+  15:59 (FID 36.1148, DINO-FID 827.0090).  The 100K/200K training decision
+  remains with the user.  The earlier one-time report check was canceled after
+  T3 completed early.
 - Complete-state resume was smoke-tested on the C2 T2 run (G=4 -> G=5 in a
   fresh experiment directory with `bico.resume_checkpoint`); K_A/K_B and
   buffers continued from the snapshot.  The supported G-extension path is

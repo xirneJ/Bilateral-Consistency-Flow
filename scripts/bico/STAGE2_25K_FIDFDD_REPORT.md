@@ -42,7 +42,8 @@ same protocol (`tau_route=0.293`, NFE=2, grid `[1.0,0.1,0.0]`, seeds
 
 | Candidate | FID-50K | DINO-FID-50K |
 |---|---:|---:|
-| T2 (`tau=0.293`) | **37.0960** | **830.9514** |
+| T2 (`tau=0.293`) | 37.0960 | 830.9514 |
+| tau020 (`tau=0.200`) | **36.1148** | **827.0090** |
 
 The 50K result confirms the 10K ordering: T2's FID improves from 39.9987
 (10K) to 37.0960 (50K), and DINO-FID improves from 863.5517 to 830.9514.
@@ -50,15 +51,18 @@ T1/T3/tau024 were not run at 50K.  T2 remains the leading 50K-confirmed 25K
 candidate.
 
 The new tau020 candidate is the best 10K candidate on both metrics by a small
-margin over T2.  A tau020 50K confirmation started on 2026-12-21 at 15:29; its
-result will determine whether the 10K lead is real.
+margin over T2.  Its 50K confirmation completed on 2026-12-21 at 15:59 under
+the same protocol (seeds `0-49999`): FID-50K `36.1148`, DINO-FID-50K
+`827.0090`, both better than T2's 50K results.  tau020 is therefore the best
+25K candidate at both 10K and 50K.
 
 ## Interpretation
 
 - Under the 10K screen, **tau020 is best on both FID and DINO-FID**, narrowly
   ahead of T2; tau024 is third; T1 is fourth; T3 is much worse.
-- T2 has the stronger 50K-confirmed result so far (FID 37.0960, DINO-FID
-  830.9514); tau020's 50K confirmation is pending.
+- At 50K, **tau020 leads T2 on both metrics** (FID 36.1148 vs 37.0960;
+  DINO-FID 827.0090 vs 830.9514).  The margin is small but consistent across
+  both 50K and 10K; T2 is second.  T1, T3 and tau024 were not run at 50K.
 - T3 is much worse (about 8.1x T2 FID and 3.0x T2 DINO-FID), despite giving A
   the most training and the highest A learning rate.  T3 also had the highest
   A gradient variance; this quality result is consistent with T3's A being
@@ -67,18 +71,16 @@ result will determine whether the 10K lead is real.
   affected by inference-grid mismatch; the guide's Stage-7 route/time-grid
   search has not been run.  The 25K checkpoints also have A still inside the
   10K LR warmup.
-- The 10K screen is coarse.  T2 has been confirmed at 50K; tau020 is being
-  confirmed at 50K; T1/T3/tau024 remain 10K-only.  A Stage-7 inference-grid
-  search has not been run.
+- The 10K screen is coarse.  tau020 and T2 have 50K confirmations; T1, T3 and
+  tau024 remain 10K-only.  A Stage-7 inference-grid search has not been run.
 
 ## Next decisions
 
 No 100K/200K training was started.  Possible next steps:
 
-1. finish the tau020 50K confirmation;
-2. G=100K training for the best 50K-confirmed candidate (currently T2);
-3. G=100K comparison if a second candidate is selected;
-4. Stage-7 inference route/time-grid search;
-5. stop at 25K.
+1. G=100K training for tau020 (best 50K-confirmed candidate);
+2. G=100K comparison of tau020 and T2;
+3. Stage-7 inference route/time-grid search;
+4. stop at 25K.
 
 The FID/FDD evaluation used GPU0 only; no other GPU was touched.

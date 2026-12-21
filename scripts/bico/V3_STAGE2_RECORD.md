@@ -174,8 +174,9 @@ Local SSH jobs were reset at 2026-12-20 12:11, but the remote training queue
 and the post-training watcher survived.  At 15:11 the watcher pulled latest
 code and ran the 10K FID/FDD screen; it completed at 15:27.  tau020 is best on
 both 10K metrics (FID 39.3861, DINO-FID 861.0778), narrowly ahead of T2
-(39.9987 / 863.5517); tau024 is third (41.5392 / 871.8819).  A tau020 50K
-confirmation started at 15:29.
+(39.9987 / 863.5517); tau024 is third (41.5392 / 871.8819).  The tau020 50K
+confirmation completed at 15:59: FID-50K `36.1148`, DINO-FID-50K `827.0090`,
+both better than T2's 50K results.  tau020 is the leading 25K candidate.
 
 A post-training watcher started at 2026-12-20 10:37.  After both new runs
 reached `run_end` and the training queue ended, it restored the server to
@@ -265,14 +266,15 @@ tau024 is third.  The 10K result is coarse, the grid is a fixed screen rather
 than a Stage-7 search, and all A experts are still in LR warmup.
 
 T2 50K confirmation (same protocol, seeds 0-49999, 50,000 A and 50,000 B
-calls): FID-50K `37.0960`, DINO-FID-50K `830.9514`.  This remains the strongest
-50K-confirmed result.  tau020 50K confirmation started at 15:29; T1/T3/tau024
-were not run at 50K.
+calls): FID-50K `37.0960`, DINO-FID-50K `830.9514`.
+tau020 50K confirmation (same protocol): FID-50K `36.1148`, DINO-FID-50K
+`827.0090`, better than T2 on both.  tau020 is the best 50K-confirmed 25K
+candidate; T2 is second.  T1/T3/tau024 were not run at 50K.
 
 ## What remains
 
-- The 25K training, 10K FID/FDD screen and T2 50K confirmation are complete;
-  tau020 50K confirmation is running.
+- The 25K training, 10K FID/FDD screen and tau020/T2 50K confirmations are
+  complete.
 - The guide's next budget step (100K comparison for selected candidates, then
   200K confirmation) requires a new explicit user decision; do not start it
   here.

@@ -276,8 +276,8 @@ per candidate, fixed NFE2 grid `[1.0,0.1,0.0]`, and the independent 50K val
 reference, tau020 leads both 10K metrics (FID 39.3861; DINO-FID 861.0778)
 narrowly ahead of T2 (39.9987; 863.5517); tau024 is third (41.5392; 871.8819),
 T1 is fourth (45.7130; 910.0688) and T3 is much worse (324.0456; 2620.4613).
-T2 has the strongest 50K confirmation so far (FID-50K 37.0960; DINO-FID-50K
-830.9514); tau020 50K is running.  T1/T3/tau024 were not run at 50K.
+tau020 has the best 50K confirmation (FID-50K 36.1148; DINO-FID-50K 827.0090),
+ahead of T2 (37.0960; 830.9514).  T1/T3/tau024 were not run at 50K.
 
 Two further Stage-2 refinement candidates, `bico-v3-c2-tau020` (tau 0.20) and
 `bico-v3-c2-tau024` (tau 0.24), were requested on 2026-12-20.  They keep
