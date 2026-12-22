@@ -273,6 +273,32 @@ marker.  Partial experiment 0019 is not counted as a medium result and will
 not be used by the FID watcher (it has no final snapshot).  No 100K training
 has been queued.
 
+### Short FID results
+
+The corrected short-FID runner completed at 2026-12-22 08:49:51; the
+corrected medium chain then started q025 25K at 08:51 in experiment 0020.
+The short FID values (10K seeds 0-9999, independent 50K reference) are:
+
+| Arm | NFE=1 FID | NFE=1 DINO-FID | NFE=2 FID | NFE=2 DINO-FID |
+|---|---:|---:|---:|---:|
+| control | 38.4058 | 828.0417 | 39.8903 | 859.6255 |
+| q025 | 38.0850 | 827.5483 | 39.7115 | 858.9822 |
+| poff | 39.1485 | 822.8236 | 39.8194 | 855.3578 |
+| q025_poff | 38.8060 | 815.2337 | 39.4830 | 850.7745 |
+
+Observations from the short 5K screen:
+
+- fixed NFE=2 `[1.0, 0.1, 0.0]` is worse than NFE=1 for every arm;
+- q025 has the best NFE=1 FID, while q025_poff has the best NFE=1
+  DINO-FID and the best NFE=2 FID/DINO;
+- poff has good DINO but the worst NFE=1 FID, so the DINO and FID rankings
+  disagree at this budget;
+- control is worst on NFE=2 FID/DINO and mid-pack on NFE=1 FID, consistent
+  with its severe A/B update imbalance.
+
+These are 5K screen results, not the final p0 selection.  The full 25K 2x2
+medium comparison is required before choosing p0 or starting 100K.
+
 ## T3 complete
 
 - Experiment directory:

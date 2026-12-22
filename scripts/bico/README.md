@@ -297,10 +297,11 @@ At 19:08 the user changed to short/medium determination first; the 100K
 queue was stopped before its 9.6M checkpoint.  A G=5K p0 short screen with
 fixed tau=0.20 (control/q025/poff/q025+poff) started at 19:10 and all four
 arms completed by 2026-12-22 06:41.  Its first FID watcher had a glob bug and
-produced no FID; a corrected short-FID runner started at 07:51.  A G=25K
-medium chain (q025/poff/q025_poff) and its corrected FID watcher wait for
-the short FID; the prematurely started partial 0019 medium run was terminated
-before its first checkpoint.  No 100K or 200K run is active.
+produced no FID; a corrected short-FID runner completed at 08:49.  The 25K
+medium chain started q025 at 08:51 in experiment 0020; the corrected medium
+FID watcher waits for the medium queue end.  The prematurely started partial
+0019 medium run was terminated before its first checkpoint.  No 100K or 200K
+run is active.
 
 ## Stage-1 engineering result
 

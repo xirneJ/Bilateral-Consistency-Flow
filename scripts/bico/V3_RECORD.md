@@ -172,10 +172,12 @@ raw-delta task routing. No new training was launched by the code agent.
   arms completed by 2026-12-22 06:41.  The first post-short FID watcher had a
   glob bug and produced no FID; its premature marker let the old medium chain
   start q025 25K in 0019, which was terminated at 07:50 before a checkpoint.
-  A corrected short-FID runner started at 07:51, and the new 25K medium 2x2
-  chain plus corrected FID watcher wait for its `SHORT_FID_DONE` marker.  No
-  100K/200K training is queued.  The earlier one-time report check was
-  canceled after T3 completed early.
+  A corrected short-FID runner completed at 08:49, and the new 25K medium
+  2x2 chain started q025 at 08:51 in experiment 0020; the corrected medium
+  FID watcher waits for the medium queue end.  Short FID: q025 best NFE=1
+  FID, q025_poff best NFE=2 FID/DINO and NFE=1 DINO; all NFE=2 results are
+  worse than NFE=1.  No 100K/200K training is queued.  The earlier one-time
+  report check was canceled after T3 completed early.
 - Complete-state resume was smoke-tested on the C2 T2 run (G=4 -> G=5 in a
   fresh experiment directory with `bico.resume_checkpoint`); K_A/K_B and
   buffers continued from the snapshot.  The supported G-extension path is

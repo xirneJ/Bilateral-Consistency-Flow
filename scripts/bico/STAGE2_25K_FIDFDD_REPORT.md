@@ -118,10 +118,11 @@ was stopped before its 9.6M checkpoint; no 100K or 200K run is active.
 
 A G=5K p0 short screen at fixed tau=0.20 (control, q025, poff,
 q025+poff) completed all four arms by 2026-12-22 06:41.  Its first FID watcher
-had a glob bug and produced no FID; a corrected short-FID runner started at
-07:51.  The full 25K medium 2x2 chain and corrected FID watcher wait for that
-short FID; the partial 0019 q025 25K start was terminated before its first
-checkpoint.  Remaining options after the short/medium screen:
+had a glob bug and produced no FID; a corrected short-FID runner completed at
+08:49.  The 25K medium chain started q025 at 08:51 in experiment 0020; the
+corrected medium FID watcher waits for the medium queue end.  The partial 0019
+q025 25K start was terminated before its first checkpoint.  Remaining options
+after the short/medium screen:
 
 1. G=100K extension only for finalists;
 2. Stage-7 inference route/time-grid search;
