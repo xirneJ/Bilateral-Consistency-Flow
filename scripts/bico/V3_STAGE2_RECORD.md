@@ -297,7 +297,8 @@ Observations from the short 5K screen:
   with its severe A/B update imbalance.
 
 These are 5K screen results, not the final p0 selection.  The full 25K 2x2
-medium comparison is required before choosing p0 or starting 100K.
+medium comparison is required before choosing p0 or starting 100K.  A
+standalone summary is in [SHORT_P0_FIDFDD_REPORT.md](SHORT_P0_FIDFDD_REPORT.md).
 
 ## T3 complete
 
