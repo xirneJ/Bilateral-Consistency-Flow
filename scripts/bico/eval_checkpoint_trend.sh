@@ -1,17 +1,18 @@
 #!/usr/bin/env bash
 # Fixed-seed FID/FDD evaluation at every retained snapshot of one experiment.
-# Usage: scripts/bico/eval_checkpoint_trend.sh EXPERIMENT_DIR TAU_ROUTE [PREFIX]
+# Usage: scripts/bico/eval_checkpoint_trend.sh EXPERIMENT_DIR TAU_ROUTE [PREFIX] [SNAPSHOT_GLOB]
 # Set DRY_RUN=1 to print the planned commands without touching the GPU.
 set -euo pipefail
 
 if [ "$#" -lt 2 ]; then
-  echo "Usage: $0 EXPERIMENT_DIR TAU_ROUTE [PREFIX]" >&2
+  echo "Usage: $0 EXPERIMENT_DIR TAU_ROUTE [PREFIX] [SNAPSHOT_GLOB]" >&2
   exit 2
 fi
 
 EXP_DIR=$(cd "$1" && pwd)
 TAU_ROUTE=$2
 PREFIX=${3:-$(basename "$EXP_DIR")}
+SNAPSHOT_GLOB=${4:-bico-snapshot-*.pt}
 SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 ROOT=$(cd "$SCRIPT_DIR/../.." && pwd)
 BASE=$ROOT/experiments/bico/v3-stage2-25k-eval
@@ -22,7 +23,7 @@ export HF_HOME=/data/qiangchen/BAF/.cache/huggingface
 export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 HF_DATASETS_OFFLINE=1
 export PYTHONPATH=$ROOT
 
-mapfile -t SNAPS < <(find "$EXP_DIR/output" -maxdepth 1 -type f -name 'bico-snapshot-*.pt' | sort -V)
+mapfile -t SNAPS < <(find "$EXP_DIR/output" -maxdepth 1 -type f -name "$SNAPSHOT_GLOB" | sort -V)
 if [ "${#SNAPS[@]}" -eq 0 ]; then
   echo "No bico-snapshot-*.pt files under $EXP_DIR/output" >&2
   exit 1

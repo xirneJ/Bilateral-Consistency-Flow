@@ -305,13 +305,18 @@ run is active.
 
 ### Checkpoint FID/FDD trend utility
 
-`scripts/bico/eval_checkpoint_trend.sh EXPERIMENT_DIR TAU_ROUTE [PREFIX]`
+`scripts/bico/eval_checkpoint_trend.sh EXPERIMENT_DIR TAU_ROUTE [PREFIX] [SNAPSHOT_GLOB]`
 evaluates every retained `bico-snapshot-*.pt` under the experiment's `output`
-directory with fixed-seed NFE=1 and NFE=2 10K FID/FDD.  It skips checkpoints
+directory with fixed-seed NFE=1 and NFE=2 10K FID/FDD.  An optional fourth
+argument restricts the snapshot glob (for example
+`bico-snapshot-003200000.pt`).  It skips checkpoints
 whose JSON and 10K images already exist, writes trend JSONs under
 `experiments/bico/v3-stage2-25k-eval/trend-<prefix>-<snapshot>-<NFE>step-10k-fidfdd.json`,
 and can be dry-run with `DRY_RUN=1`.  A dry run on a 25K directory with two
-retained snapshots (3.2M and 6.4M) listed all four planned generations.
+retained snapshots (3.2M and 6.4M) listed all four planned generations; a
+second dry run with `bico-snapshot-003200000.pt` listed only the 3.2M pair.
+A trend queue waits for the medium FID marker and will evaluate the 3.2M
+snapshot for the five existing 25K runs and the three medium p0 arms.
 
 ## Stage-1 engineering result
 

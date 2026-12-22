@@ -428,12 +428,20 @@ point is only a diagnostic.  The winner will be confirmed at 50K.  This is
 inference-only and does not start a long training run.
 
 A reusable checkpoint-trend utility is now available:
-`scripts/bico/eval_checkpoint_trend.sh EXPERIMENT_DIR TAU_ROUTE [PREFIX]`.
+`scripts/bico/eval_checkpoint_trend.sh EXPERIMENT_DIR TAU_ROUTE [PREFIX] [SNAPSHOT_GLOB]`.
 It evaluates every retained `bico-snapshot-*.pt` (NFE=1 and NFE=2, 10K fixed
-seeds) and skips already-complete outputs; `DRY_RUN=1` only prints the planned
-generations.  It has passed a shell syntax check and a server-side dry run on
-a 25K directory with 3.2M and 6.4M snapshots.  It has not yet been run on the
-GPU; no 100K training is active.
+seeds) and skips already-complete outputs; an optional fourth argument
+restricts the snapshot glob (for example `bico-snapshot-003200000.pt`).
+`DRY_RUN=1` only prints the planned generations.  It has passed a shell syntax check and a server-side dry run on
+a 25K directory with 3.2M and 6.4M snapshots (both with and without the
+optional `bico-snapshot-003200000.pt` restriction).  It has not yet been run
+on the GPU.
+
+A 3.2M-trend queue is now waiting for the medium FID `MEDIUM_FID_DONE` marker.
+It will evaluate the retained 3.2M snapshot (NFE=1 and NFE=2) for the five
+existing 25K runs (T1, T2, T3, tau020, tau024) and the three new medium p0
+arms.  The 6.4M result already comes from the medium FID watcher, so this
+queue is restricted to 3.2M.  No 100K training is active.
 
 ## What remains
 
