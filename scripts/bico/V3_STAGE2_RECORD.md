@@ -427,6 +427,14 @@ reference, and NFE_A/NFE_B accounting; if both experts are not called the
 point is only a diagnostic.  The winner will be confirmed at 50K.  This is
 inference-only and does not start a long training run.
 
+A reusable checkpoint-trend utility is now available:
+`scripts/bico/eval_checkpoint_trend.sh EXPERIMENT_DIR TAU_ROUTE [PREFIX]`.
+It evaluates every retained `bico-snapshot-*.pt` (NFE=1 and NFE=2, 10K fixed
+seeds) and skips already-complete outputs; `DRY_RUN=1` only prints the planned
+generations.  It has passed a shell syntax check and a server-side dry run on
+a 25K directory with 3.2M and 6.4M snapshots.  It has not yet been run on the
+GPU; no 100K training is active.
+
 ## What remains
 
 - The 25K training, 10K FID/FDD screen, one-step FID/FDD and tau020/T2 50K

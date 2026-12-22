@@ -303,6 +303,16 @@ FID watcher waits for the medium queue end.  The prematurely started partial
 0019 medium run was terminated before its first checkpoint.  No 100K or 200K
 run is active.
 
+### Checkpoint FID/FDD trend utility
+
+`scripts/bico/eval_checkpoint_trend.sh EXPERIMENT_DIR TAU_ROUTE [PREFIX]`
+evaluates every retained `bico-snapshot-*.pt` under the experiment's `output`
+directory with fixed-seed NFE=1 and NFE=2 10K FID/FDD.  It skips checkpoints
+whose JSON and 10K images already exist, writes trend JSONs under
+`experiments/bico/v3-stage2-25k-eval/trend-<prefix>-<snapshot>-<NFE>step-10k-fidfdd.json`,
+and can be dry-run with `DRY_RUN=1`.  A dry run on a 25K directory with two
+retained snapshots (3.2M and 6.4M) listed all four planned generations.
+
 ## Stage-1 engineering result
 
 The completed G=1K C2-T2 and C1 engineering runs, checkpoint/log locations,
