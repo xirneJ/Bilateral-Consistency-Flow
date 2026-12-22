@@ -174,10 +174,13 @@ raw-delta task routing. No new training was launched by the code agent.
   start q025 25K in 0019, which was terminated at 07:50 before a checkpoint.
   A corrected short-FID runner completed at 08:49, and the new 25K medium
   2x2 chain started q025 at 08:51 in experiment 0020; the corrected medium
-  FID watcher waits for the medium queue end.  Short FID: q025 best NFE=1
-  FID, q025_poff best NFE=2 FID/DINO and NFE=1 DINO; all NFE=2 results are
-  worse than NFE=1.  No 100K/200K training is queued.  The earlier one-time
-  report check was canceled after T3 completed early.
+  FID watcher waits for the medium queue end.  q025 25K finished at 23:03 on
+  2026-12-22 with `K_A=11997 / K_B=13002`, `P_A=0.47989625`, zero discarded
+  samples, and 3.2M/6.4M snapshots; poff 25K started at 23:04 in 0021 and
+  q025_poff remains queued.  Short FID: q025 best NFE=1 FID, q025_poff best
+  NFE=2 FID/DINO and NFE=1 DINO; all NFE=2 results are worse than NFE=1.
+  No 100K/200K training is queued.  The earlier one-time report check was
+  canceled after T3 completed early.
 - Complete-state resume was smoke-tested on the C2 T2 run (G=4 -> G=5 in a
   fresh experiment directory with `bico.resume_checkpoint`); K_A/K_B and
   buffers continued from the snapshot.  The supported G-extension path is

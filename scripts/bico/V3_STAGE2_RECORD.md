@@ -300,6 +300,24 @@ These are 5K screen results, not the final p0 selection.  The full 25K 2x2
 medium comparison is required before choosing p0 or starting 100K.  A
 standalone summary is in [SHORT_P0_FIDFDD_REPORT.md](SHORT_P0_FIDFDD_REPORT.md).
 
+## Medium p0 screening at G=25,000
+
+The corrected 25K chain started q025 at 2026-12-22 08:50 in experiment
+0020.  It finished at 23:03 with:
+
+- `N=6,400,000`, `P_A=0.47989625`, `K_A=11997 / K_B=13002`;
+- `diag_routed_B=1,599,620`, discarded A/B = 0/0;
+- both A and B above the 10K-update warmup;
+- retained snapshots at 3.2M (15:55) and 6.4M (final);
+- final checkpoint:
+  `.../0020-.../output/bico-snapshot-006400000.pt`.
+
+Its 25K FID is still pending; the medium FID watcher waits for all three p0
+medium arms.  poff 25K started at 23:04 in experiment 0021 (directory suffix
+`-dirty`); at the first logged check it was at `N=57,344` with
+`K_A=56 / K_B=167`.  q025_poff 25K is queued after poff.  No 100K run is
+active.
+
 ## T3 complete
 
 - Experiment directory:
