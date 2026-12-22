@@ -318,6 +318,16 @@ second dry run with `bico-snapshot-003200000.pt` listed only the 3.2M pair.
 A trend queue waits for the medium FID marker and will evaluate the 3.2M
 snapshot for the five existing 25K runs and the three medium p0 arms.
 
+### Inference-grid runner
+
+`scripts/bico/eval_inference_grid.sh SNAPSHOT TAU_ROUTE PREFIX "LABEL:STEPS" ...`
+runs an arbitrary list of custom time grids on one fixed snapshot with 10K
+fixed seeds.  For example:
+`"a05:[1.0,0.05,0.0]"` and `"b80:[1.0,0.80,0.0]"`.  It writes
+`infer-<prefix>-<label>-10k-fidfdd.json`, skips complete entries, and supports
+`DRY_RUN=1`.  It passed a server-side dry run with the T2 25K final snapshot
+and three grids; the GPU grid has not been run yet.
+
 ## Stage-1 engineering result
 
 The completed G=1K C2-T2 and C1 engineering runs, checkpoint/log locations,

@@ -427,6 +427,14 @@ reference, and NFE_A/NFE_B accounting; if both experts are not called the
 point is only a diagnostic.  The winner will be confirmed at 50K.  This is
 inference-only and does not start a long training run.
 
+A reusable inference-grid runner is also available:
+`scripts/bico/eval_inference_grid.sh SNAPSHOT TAU_ROUTE PREFIX "LABEL:STEPS" ...`.
+It infers NFE from the comma count in `STEPS`, writes
+`infer-<prefix>-<label>-10k-fidfdd.json` under the standard eval directory,
+skips complete entries, and supports `DRY_RUN=1`.  A server-side dry run with
+the T2 25K final snapshot and three NFE=2 grids passed; it has not run the GPU
+grid yet.
+
 A reusable checkpoint-trend utility is now available:
 `scripts/bico/eval_checkpoint_trend.sh EXPERIMENT_DIR TAU_ROUTE [PREFIX] [SNAPSHOT_GLOB]`.
 It evaluates every retained `bico-snapshot-*.pt` (NFE=1 and NFE=2, 10K fixed
