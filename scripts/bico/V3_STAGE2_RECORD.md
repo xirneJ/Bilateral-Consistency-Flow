@@ -471,12 +471,18 @@ queue is restricted to 3.2M.  No 100K training is active.
 
 ## What remains
 
-- The 25K training, 10K FID/FDD screen, one-step FID/FDD and tau020/T2 50K
-  confirmations are complete.
-- 100K extensions are paused; the requested G=5K p0 short screen is running.
-  200K confirmation requires a new explicit user decision and is not started.
-- **User decision (2026-12-17): after T1/T2/T3 complete, stop and report the
-  25K summary; do not automatically start G=100K.**  The 100K/200K budgets
-  remain pending a new explicit decision.
+- **User scope decision (2026-12-23): alpha-factor influence is out of scope;
+  all runs use alpha=0 and no Stage-3 alpha screening/restart is planned.**
+- The 25K threshold training, FID/FDD screen, one-step check and tau020/T2
+  confirmations are complete; the G=5K p0 short screen and its FID are complete.
+- q025 25K is complete (`K_A=11997 / K_B=13002`); poff 25K is running in 0021
+  and q025_poff is queued.  The medium FID watcher and 3.2M trend queue wait
+  for the medium queue to finish.
+- 100K extensions are paused; no 100K/200K run is active.  200K requires a
+  new explicit user decision.
+- Remaining short/medium work before long training: finish the medium p0
+  screen, select p0, run Stage-7 inference grid, inspect the retained
+  checkpoint trend, and decide whether the q0/q0.75 or full-p0 coverage is
+  needed.  Stage-6 optimizer search is conditional on instability.
 - The original one-time scheduled check was canceled after T3 completed early;
   it is no longer needed.
