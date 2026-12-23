@@ -299,9 +299,10 @@ fixed tau=0.20 (control/q025/poff/q025+poff) started at 19:10 and all four
 arms completed by 2026-12-22 06:41.  Its first FID watcher had a glob bug and
 produced no FID; a corrected short-FID runner completed at 08:49.  The 25K
 medium queue started q025 at 08:51 in experiment 0020; q025 finished at 23:03
-on 2026-12-22 with `K_A=11997 / K_B=13002` and zero discarded samples, and
-poff started at 23:04 in 0021.  q025_poff is queued; the corrected medium FID
-watcher waits for the medium queue end.  The prematurely started partial 0019
+on 2026-12-22 with `K_A=11997 / K_B=13002` and zero discarded samples; poff
+finished at 13:21 on 2026-12-23 with `K_A=6287 / K_B=18712`; q025_poff started
+at 13:21 in 0022.  The corrected medium FID watcher waits for the medium queue
+end.  The prematurely started partial 0019
 medium run was terminated before its first checkpoint.  No 100K or 200K run
 is active.
 

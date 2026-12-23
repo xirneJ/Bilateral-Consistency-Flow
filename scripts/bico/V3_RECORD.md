@@ -176,8 +176,9 @@ raw-delta task routing. No new training was launched by the code agent.
   2x2 chain started q025 at 08:51 in experiment 0020; the corrected medium
   FID watcher waits for the medium queue end.  q025 25K finished at 23:03 on
   2026-12-22 with `K_A=11997 / K_B=13002`, `P_A=0.47989625`, zero discarded
-  samples, and 3.2M/6.4M snapshots; poff 25K started at 23:04 in 0021 and
-  q025_poff remains queued.  Short FID: q025 best NFE=1 FID, q025_poff best
+  samples, and 3.2M/6.4M snapshots; poff 25K finished at 13:21 on 2026-12-23
+  with `K_A=6287 / K_B=18712`, `P_A=0.251504375`; q025_poff 25K started at
+  13:21 in 0022.  Short FID: q025 best NFE=1 FID, q025_poff best
   NFE=2 FID/DINO and NFE=1 DINO; all NFE=2 results are worse than NFE=1.
   No 100K/200K training is queued.  The earlier one-time report check was
   canceled after T3 completed early.

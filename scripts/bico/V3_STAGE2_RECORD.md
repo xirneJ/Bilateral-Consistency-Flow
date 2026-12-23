@@ -313,10 +313,20 @@ The corrected 25K chain started q025 at 2026-12-22 08:50 in experiment
   `.../0020-.../output/bico-snapshot-006400000.pt`.
 
 Its 25K FID is still pending; the medium FID watcher waits for all three p0
-medium arms.  poff 25K started at 23:04 in experiment 0021 (directory suffix
-`-dirty`); at the first logged check it was at `N=57,344` with
-`K_A=56 / K_B=167`.  q025_poff 25K is queued after poff.  No 100K run is
-active.
+medium arms.  poff 25K finished on 2026-12-23 13:21 in experiment 0021
+(directory suffix `-dirty`):
+
+- `N=6,400,000`, `P_A=0.251504375`, `K_A=6287 / K_B=18712`;
+- `diag_routed_B=3,199,038`, discarded A/B = 0/0;
+- A ended below the 10K warmup, B above;
+- retained snapshots at 3.2M (06:12) and 6.4M (final);
+- final checkpoint:
+  `.../0021-...-dirty/output/bico-snapshot-006400000.pt`.
+
+q025_poff 25K started at 13:21 in experiment 0022 (directory suffix `-dirty`);
+its first logged check was `N=24,576`, `K_A=36 / K_B=59`,
+`P_A≈0.380`.  It is the last training arm in the 25K medium 2x2 queue.  No
+100K run is active.
 
 ## T3 complete
 
