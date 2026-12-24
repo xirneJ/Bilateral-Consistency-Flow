@@ -362,8 +362,11 @@ The 3.2M trend values show that q025 and q025_poff were still good at the
 The evidence points to late instability in expert A when its update count
 becomes large, not to the p0 sampling probability itself.  Before any 100K
 run, the next short/medium test is therefore a lower-LR Stage-6 run:
-`q025`, `tau=0.20`, `G=25K`, LR=5e-5, launched 2026-12-24 08:59 in a new
-experiment (expected directory 0023).  No 100K run is active.
+`q025`, `tau=0.20`, `G=25K`, LR=5e-5, launched 2026-12-24 08:59 in experiment
+0023.  The run config was checked to have `q_diag=0.25`, `tau_train=0.2`,
+`lr=5e-5`, `final_lr=5e-5`, and `global_budget=25000`.  A trend watcher waits
+for the training exit and will evaluate its 3.2M/6.4M checkpoints.  No 100K
+run is active.
 
 ## T3 complete
 
