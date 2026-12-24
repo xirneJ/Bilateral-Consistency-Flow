@@ -173,15 +173,20 @@ raw-delta task routing. No new training was launched by the code agent.
   glob bug and produced no FID; its premature marker let the old medium chain
   start q025 25K in 0019, which was terminated at 07:50 before a checkpoint.
   A corrected short-FID runner completed at 08:49, and the new 25K medium
-  2x2 chain started q025 at 08:51 in experiment 0020; the corrected medium
-  FID watcher waits for the medium queue end.  q025 25K finished at 23:03 on
-  2026-12-22 with `K_A=11997 / K_B=13002`, `P_A=0.47989625`, zero discarded
-  samples, and 3.2M/6.4M snapshots; poff 25K finished at 13:21 on 2026-12-23
-  with `K_A=6287 / K_B=18712`, `P_A=0.251504375`; q025_poff 25K started at
-  13:21 in 0022.  Short FID: q025 best NFE=1 FID, q025_poff best
-  NFE=2 FID/DINO and NFE=1 DINO; all NFE=2 results are worse than NFE=1.
-  No 100K/200K training is queued.  The earlier one-time report check was
-  canceled after T3 completed early.
+  2x2 chain started q025 at 08:51 in experiment 0020.  q025 finished at
+  23:03 on 2026-12-22 (`K_A=11997 / K_B=13002`), poff at 13:21 on 2026-12-23
+  (`K_A=6287 / K_B=18712`), and q025_poff at 03:39 on 2026-12-24
+  (`K_A=9435 / K_B=15564`).  Medium final FID collapsed for q025
+  (213.31/215.10) and q025_poff (80.12/79.85), while poff stayed at
+  38.99/40.04 and matched tau020, despite all three being near 38.5-38.9 at
+  the 3.2M checkpoints.  A's training logs show gradient/loss spikes at
+  K~8.3-8.9K for q025 and q025_poff, and the q025 final raw net also gives
+  FID 183.87; the collapse is not an EMA artifact.  A lower-LR Stage-6 run
+  (q025, LR=5e-5, G=25K) started at 08:59 on 2026-12-24 in experiment 0023.
+  Short FID: q025 best NFE=1 FID, q025_poff best NFE=2 FID/DINO and NFE=1
+  DINO; all NFE=2 results are worse than NFE=1.  No 100K/200K training is
+  queued.  The earlier one-time report check was canceled after T3 completed
+  early.
 - Complete-state resume was smoke-tested on the C2 T2 run (G=4 -> G=5 in a
   fresh experiment directory with `bico.resume_checkpoint`); K_A/K_B and
   buffers continued from the snapshot.  The supported G-extension path is

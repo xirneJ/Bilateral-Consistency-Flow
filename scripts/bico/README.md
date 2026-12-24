@@ -299,12 +299,15 @@ fixed tau=0.20 (control/q025/poff/q025+poff) started at 19:10 and all four
 arms completed by 2026-12-22 06:41.  Its first FID watcher had a glob bug and
 produced no FID; a corrected short-FID runner completed at 08:49.  The 25K
 medium queue started q025 at 08:51 in experiment 0020; q025 finished at 23:03
-on 2026-12-22 with `K_A=11997 / K_B=13002` and zero discarded samples; poff
-finished at 13:21 on 2026-12-23 with `K_A=6287 / K_B=18712`; q025_poff started
-at 13:21 in 0022.  The corrected medium FID watcher waits for the medium queue
-end.  The prematurely started partial 0019
-medium run was terminated before its first checkpoint.  No 100K or 200K run
-is active.
+on 2026-12-22 with `K_A=11997 / K_B=13002`; poff finished at 13:21 on
+2026-12-23 with `K_A=6287 / K_B=18712`; q025_poff finished at 03:39 on
+2026-12-24 with `K_A=9435 / K_B=15564`.  The medium final FID collapsed for
+q025 (213.31/215.10) and q025_poff (80.12/79.85), while poff stayed at
+38.99/40.04; all three were near 38.5-38.9 at 3.2M.  A shows gradient/loss
+spikes at K~8.3-8.9K, and q025 final raw net also gives FID 183.87.  A
+lower-LR Stage-6 run (q025, LR=5e-5, G=25K) started at 08:59 on 2026-12-24 in
+0023.  The prematurely started partial 0019 medium run was terminated before
+its first checkpoint.  No 100K or 200K run is active.
 
 ### Checkpoint FID/FDD trend utility
 

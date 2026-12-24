@@ -324,9 +324,46 @@ medium arms.  poff 25K finished on 2026-12-23 13:21 in experiment 0021
   `.../0021-...-dirty/output/bico-snapshot-006400000.pt`.
 
 q025_poff 25K started at 13:21 in experiment 0022 (directory suffix `-dirty`);
-its first logged check was `N=24,576`, `K_A=36 / K_B=59`,
-`P_A≈0.380`.  It is the last training arm in the 25K medium 2x2 queue.  No
-100K run is active.
+it finished at 2026-12-24 03:39 with `N=6,400,000`,
+`P_A=0.3774228125`, `K_A=9435 / K_B=15564`, zero discarded samples, and
+3.2M/6.4M snapshots.  The 25K medium queue is complete; no 100K run is active.
+
+### Medium p0 final FID and late-A instability
+
+All three medium arms and the five existing 25K arms have both a 6.4M final
+FID and a 3.2M trend FID (NFE=1 and NFE=2, 10K fixed seeds; two-step uses the
+fixed `[1.0, 0.1, 0.0]` grid).  The medium final results are:
+
+| Arm | NFE=1 FID / DINO | NFE=2 FID / DINO |
+|---|---:|---:|
+| q025 | 213.3097 / 2466.3197 | 215.1028 / 2415.4768 |
+| poff | 38.9883 / 828.6469 | 40.0433 / 862.1751 |
+| q025_poff | 80.1241 / 1218.1504 | 79.8482 / 1236.4764 |
+
+For reference, the old tau020 25K final result is NFE=1
+`38.4218 / 838.5656` and NFE=2 `39.3861 / 861.0778`.  The new p0 final
+results therefore do not beat tau020; q025 and q025_poff collapse at the
+6.4M endpoint while poff remains stable.
+
+The 3.2M trend values show that q025 and q025_poff were still good at the
+3.2M checkpoint (FID = 38.6622 / 38.9241 at NFE=1) and then degraded by
+6.4M (213.3097 / 80.1241).  T3 shows the same pattern (39.2502 at 3.2M ->
+324.0456 at 6.4M).  The late training logs explain this:
+
+- q025 A: max grad 14.78 at K=8364, max loss_tfm 2.22 at K=8569, final
+  loss_tfm 1.357, final K=11997; B stayed stable.
+- q025_poff A: max grad 17.35 at K=8857, max loss_tfm 1.919 at K=8861,
+  final loss_tfm 1.250, final K=9435; B stayed stable.
+- poff A: max grad 1.064, max loss_tfm 1.160, final K=6287; final
+  FID/DINO stayed good.
+- q025 final with the raw net (`use_ema=false`) gives NFE=1 FID
+  183.8689 and DINO 2264.3048, so the collapse is not only an EMA artifact.
+
+The evidence points to late instability in expert A when its update count
+becomes large, not to the p0 sampling probability itself.  Before any 100K
+run, the next short/medium test is therefore a lower-LR Stage-6 run:
+`q025`, `tau=0.20`, `G=25K`, LR=5e-5, launched 2026-12-24 08:59 in a new
+experiment (expected directory 0023).  No 100K run is active.
 
 ## T3 complete
 
