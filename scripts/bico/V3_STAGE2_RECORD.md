@@ -368,6 +368,28 @@ run, the next short/medium test is therefore a lower-LR Stage-6 run:
 for the training exit and will evaluate its 3.2M/6.4M checkpoints.  No 100K
 run is active.
 
+### Lower-LR q025 result
+
+Experiment 0023 finished at 2026-12-24 23:32 with `N=6,400,000`,
+`P_A=0.47989625`, `K_A=11997 / K_B=13002`, zero discarded samples, and
+3.2M/6.4M snapshots.  Lowering LR removed the A instability:
+
+- A max grad 0.981, max loss_tfm 1.259, final loss_tfm 1.208 (vs 14.78 /
+  2.22 / 1.357 at LR=1e-4);
+- B max grad 0.595, final loss_tfm 0.947.
+
+Its FID improved from 3.2M to 6.4M instead of collapsing:
+
+- 3.2M NFE=1 38.2328 / 830.1535; NFE=2 39.7397 / 859.1196;
+- 6.4M NFE=1 37.7588 / 828.6140; NFE=2 39.1010 / 853.8005.
+
+The 6.4M result is better than the existing tau020 25K reference
+(NFE=1 38.4218 / 838.5656; NFE=2 39.3861 / 861.0778), but this is still a
+10K result; 50K confirmation is still needed.  A Stage-7 inference grid was
+launched on this final q025 LR=5e-5 checkpoint at 23:53 with ten
+configurations at `tau_route=0.20` (six NFE=2 grids and four NFE=3 grids).  No
+100K run is active.
+
 ## T3 complete
 
 - Experiment directory:

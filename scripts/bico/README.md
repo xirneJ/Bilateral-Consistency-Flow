@@ -306,7 +306,9 @@ q025 (213.31/215.10) and q025_poff (80.12/79.85), while poff stayed at
 38.99/40.04; all three were near 38.5-38.9 at 3.2M.  A shows gradient/loss
 spikes at K~8.3-8.9K, and q025 final raw net also gives FID 183.87.  A
 lower-LR Stage-6 run (q025, LR=5e-5, G=25K) started at 08:59 on 2026-12-24 in
-0023.  The prematurely started partial 0019 medium run was terminated before
+0023; it finished at 23:32 with stable A (max grad 0.981, max loss 1.259) and
+6.4M FID 37.7588/39.1010, better than the tau020 25K reference.  A Stage-7
+inference grid on this checkpoint started at 23:53.  The prematurely started partial 0019 medium run was terminated before
 its first checkpoint.  No 100K or 200K run is active.
 
 ### Checkpoint FID/FDD trend utility

@@ -182,7 +182,11 @@ raw-delta task routing. No new training was launched by the code agent.
   the 3.2M checkpoints.  A's training logs show gradient/loss spikes at
   K~8.3-8.9K for q025 and q025_poff, and the q025 final raw net also gives
   FID 183.87; the collapse is not an EMA artifact.  A lower-LR Stage-6 run
-  (q025, LR=5e-5, G=25K) started at 08:59 on 2026-12-24 in experiment 0023.
+  (q025, LR=5e-5, G=25K) started at 08:59 on 2026-12-24 in experiment 0023; it
+  finished at 23:32 with A max grad 0.981 / max loss 1.259 (no instability),
+  final 6.4M NFE=1 37.7588/828.6140 and NFE=2 39.1010/853.8005, better than
+  the tau020 25K reference.  A Stage-7 inference grid on this final checkpoint
+  started at 23:53.
   Short FID: q025 best NFE=1 FID, q025_poff best NFE=2 FID/DINO and NFE=1
   DINO; all NFE=2 results are worse than NFE=1.  No 100K/200K training is
   queued.  The earlier one-time report check was canceled after T3 completed
