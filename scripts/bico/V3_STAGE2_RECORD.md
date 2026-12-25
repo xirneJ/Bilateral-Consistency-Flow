@@ -574,8 +574,9 @@ q025-LR5e-5 25K snapshot was launched at 2026-12-25 12:26 in experiment 0025
 with `G=100,000`, LR=5e-5, q_diag=0.25, tau=0.2, checkpoint every 3.2M.
 Its first resumed global log was `N=6,406,144`, K_A=12008 / K_B=13015.  An
 initial attempt (0024) failed because the resume checkpoint was passed as a
-relative path; 0025 uses the absolute path and is running.  No 200K run is
-active.
+relative path; 0025 uses the absolute path and is running.  A post-100K trend
+watcher waits for its exit marker and will evaluate every retained checkpoint
+with one-step and n3d NFE=3 FID.  No 200K run is active.
 
 ## What remains
 
