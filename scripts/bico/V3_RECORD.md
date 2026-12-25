@@ -188,11 +188,15 @@ raw-delta task routing. No new training was launched by the code agent.
   the tau020 25K reference.  A Stage-7 inference grid on this final checkpoint
   completed on 2026-12-25 01:08; its best config is NFE=3
   `[1.0, 0.9, 0.5, 0.0]` at 35.3071 / 801.4371 (FID / DINO), with the same
-  value across tau_route 0.15-0.25.  A 50K confirmation started at 09:24.
+  value across tau_route 0.15-0.25.  Its 50K confirmation completed at 09:58
+  with FID-50K 31.9498 / DINO-FID-50K 772.0133.  This is the selected final
+  candidate: q025, LR=5e-5, NFE=3 `[1.0,0.9,0.5,0.0]`, tau_route=0.20.
   Short FID: q025 best NFE=1 FID, q025_poff best NFE=2 FID/DINO and NFE=1
-  DINO; all NFE=2 results are worse than NFE=1.  No 100K/200K training is
-  queued.  The earlier one-time report check was canceled after T3 completed
-  early.
+  DINO; all NFE=2 results are worse than NFE=1.  The q025 LR=5e-5 100K
+  extension started at 12:26 on 2026-12-25 in experiment 0025; an initial
+  0024 attempt failed because its resume path was relative, and 0025 uses the
+  absolute 0023 checkpoint.  No 200K run is active.  The earlier one-time
+  report check was canceled after T3 completed early.
 - Complete-state resume was smoke-tested on the C2 T2 run (G=4 -> G=5 in a
   fresh experiment directory with `bico.resume_checkpoint`); K_A/K_B and
   buffers continued from the snapshot.  The supported G-extension path is

@@ -562,8 +562,20 @@ The ten-configuration grid on the q025 LR=5e-5 final checkpoint completed at
 n3d is the best config on both metrics and improves on the NFE=1 baseline
 (37.7588 / 828.6140).  A tau_route sweep for n3d at 0.15, 0.18, 0.22 and 0.25
 gave identical values (35.3071 / 801.4371), because all intervals still call
-B then A in the same pattern.  A 50K confirmation of n3d at tau_route=0.20 was
-launched on 2026-12-25 09:24; no 100K run is active.
+B then A in the same pattern.  A 50K confirmation of n3d at tau_route=0.20 was launched on 2026-12-25 09:24
+and finished at 09:58:
+
+- FID-50K `31.9498`, DINO-FID-50K `772.0133`.
+
+This is better than the old tau020 50K reference (36.1148 / 827.0090) and is
+the selected final candidate: **p0=q025, LR=5e-5, tau_train=0.20,
+NFE=3 `[1.0,0.9,0.5,0.0]`, tau_route=0.20**.  The 100K extension from the
+q025-LR5e-5 25K snapshot was launched at 2026-12-25 12:26 in experiment 0025
+with `G=100,000`, LR=5e-5, q_diag=0.25, tau=0.2, checkpoint every 3.2M.
+Its first resumed global log was `N=6,406,144`, K_A=12008 / K_B=13015.  An
+initial attempt (0024) failed because the resume checkpoint was passed as a
+relative path; 0025 uses the absolute path and is running.  No 200K run is
+active.
 
 ## What remains
 
@@ -571,14 +583,14 @@ launched on 2026-12-25 09:24; no 100K run is active.
   all runs use alpha=0 and no Stage-3 alpha screening/restart is planned.**
 - The 25K threshold training, FID/FDD screen, one-step check and tau020/T2
   confirmations are complete; the G=5K p0 short screen and its FID are complete.
-- q025 25K is complete (`K_A=11997 / K_B=13002`); poff 25K is running in 0021
-  and q025_poff is queued.  The medium FID watcher and 3.2M trend queue wait
-  for the medium queue to finish.
-- 100K extensions are paused; no 100K/200K run is active.  200K requires a
-  new explicit user decision.
-- Remaining short/medium work before long training: finish the medium p0
-  screen, select p0, run Stage-7 inference grid, inspect the retained
-  checkpoint trend, and decide whether the q0/q0.75 or full-p0 coverage is
-  needed.  Stage-6 optimizer search is conditional on instability.
+- The 25K medium p0 screen, medium FID, 3.2M trend and Stage-7 grid are
+  complete.  Selected candidate: q025 + LR=5e-5 + NFE=3
+  `[1.0,0.9,0.5,0.0]` + tau_route=0.20, with 50K FID 31.9498 / DINO 772.0133.
+- The q025 LR=5e-5 100K extension started at 2026-12-25 12:26 in experiment
+  0025 and is running; checkpoints every 3.2M.  No 200K run is active.
+- Remaining: finish the 100K run and evaluate its retained checkpoints with
+  the selected NFE=3 inference grid (plus one-step baseline as needed), then
+  final checkpoint selection.  q0/q0.75 and full-p0 variants remain untested
+  and are not in the current critical path.
 - The original one-time scheduled check was canceled after T3 completed early;
   it is no longer needed.

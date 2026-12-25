@@ -310,8 +310,13 @@ lower-LR Stage-6 run (q025, LR=5e-5, G=25K) started at 08:59 on 2026-12-24 in
 6.4M FID 37.7588/39.1010, better than the tau020 25K reference.  A Stage-7
 inference grid on this checkpoint completed on 2026-12-25 01:08; its best
 config is NFE=3 `[1.0,0.9,0.5,0.0]` at 35.3071/801.4371 (FID/DINO), with the
-same value across tau_route 0.15-0.25.  A 50K confirmation started at 09:24.  The prematurely started partial 0019 medium run was terminated before
-its first checkpoint.  No 100K or 200K run is active.
+same value across tau_route 0.15-0.25.  Its 50K confirmation completed at 09:58
+with FID-50K 31.9498 / DINO-FID-50K 772.0133, selecting q025 + LR=5e-5 +
+NFE=3 `[1.0,0.9,0.5,0.0]` + tau_route=0.20.  The 100K extension started at
+12:26 on 2026-12-25 in 0025; an initial 0024 attempt failed on a relative
+resume path, so 0025 uses the absolute 0023 checkpoint.  The prematurely
+started partial 0019 medium run was terminated before its first checkpoint.
+No 200K run is active.
 
 ### Checkpoint FID/FDD trend utility
 
