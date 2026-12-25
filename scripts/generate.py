@@ -73,6 +73,11 @@ def generate(cfg: DictConfig):
         snapshot_path = str(bico_snapshot_path)
     else:
         net, snapshot_path, experiment_cfg = load_snapshot(cfg.ckpt, verbose=cfg.verbose and dist.is_main_process(), device=device)
+    force_expert_sequence = bico_inference.get('force_expert_sequence') if bico_inference_enabled else None
+    if force_expert_sequence is not None:
+        if not isinstance(net, BiCoRouter):
+            raise ValueError('force_expert_sequence requires a two-expert BiCoRouter checkpoint.')
+        net.set_force_expert_sequence(force_expert_sequence)
     net = net.eval().to(device)
     if cfg.sampling is None:
         cfg.sampling = experiment_cfg.sampling
@@ -193,6 +198,8 @@ def generate(cfg: DictConfig):
     if isinstance(net, BiCoRouter) and dist.is_main_process():
         samples_this_rank = sum(len(s) for s in rank_seeds)
         counts = net.nfe_counts()
+        if net.force_expert_sequence is not None:
+            counts['force_expert_sequence'] = list(net.force_expert_sequence)
         counts['samples_this_rank'] = samples_this_rank
         if samples_this_rank > 0:
             counts['per_sample_nfe_a'] = counts['sample_nfe_a'] / samples_this_rank

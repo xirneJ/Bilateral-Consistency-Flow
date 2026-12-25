@@ -14,7 +14,7 @@ convention that a forward call contributes one NFE.
 """
 from __future__ import annotations
 
-from typing import Any, Optional
+from typing import Any, Optional, Sequence
 
 import torch
 
@@ -50,6 +50,8 @@ class BiCoRouter(torch.nn.Module):
         self.nfe_b = 0
         self.sample_nfe_a = 0
         self.sample_nfe_b = 0
+        self.force_expert_sequence: Optional[tuple[str, ...]] = None
+        self.step_index: int = 0
 
     # Delegation to expert A for attributes used by the official inference
     # machinery (cfg, input_shape, autoencoder, encode, denormalize_latents,
@@ -68,6 +70,32 @@ class BiCoRouter(torch.nn.Module):
     def set_route_times(self, t_cur: Any, t_next: Any) -> None:
         self._route_t_cur = t_cur
         self._route_t_next = t_next
+
+    def set_force_expert_sequence(self, sequence: Optional[Sequence[str] | str]) -> None:
+        """Force one expert per reverse step for inference diagnostics.
+
+        This bypasses the learned raw-delta router only for the diagnostic
+        call.  It does not modify tau_route, tau_train, model parameters, or
+        the training definition.  ``None`` restores normal routing.
+        """
+        if sequence is None:
+            self.force_expert_sequence = None
+            return
+        if isinstance(sequence, str):
+            text = sequence.strip().upper().replace('->', ',').replace(' ', ',')
+            tokens = text.split(',') if ',' in text else list(text)
+        else:
+            tokens = list(sequence)
+        parsed = tuple(str(token).strip().upper() for token in tokens if str(token).strip())
+        if not parsed:
+            raise ValueError('force_expert_sequence must contain at least one expert.')
+        invalid = sorted({token for token in parsed if token not in ('A', 'B')})
+        if invalid:
+            raise ValueError(f'force_expert_sequence contains invalid experts: {invalid}')
+        self.force_expert_sequence = parsed
+
+    def set_step_index(self, step_index: int) -> None:
+        self.step_index = int(step_index)
 
     def reset_nfe(self) -> None:
         self.nfe_a = 0
@@ -171,6 +199,20 @@ class BiCoRouter(torch.nn.Module):
     def forward(self, x_noised, sigma=None, cond=None, sigma_next=None, force_fp32: bool = False,
                 return_extra_output: bool = False, **model_kwargs):
         batch_size = len(x_noised)
+        if self.force_expert_sequence is not None:
+            if not 0 <= self.step_index < len(self.force_expert_sequence):
+                raise ValueError(
+                    f'Forced expert sequence length {len(self.force_expert_sequence)} '
+                    f'does not cover step {self.step_index}.'
+                )
+            forced = self.force_expert_sequence[self.step_index]
+            if forced == 'A':
+                self.nfe_a += 1
+                self.sample_nfe_a += batch_size
+                return self._call(self.net_a, x_noised, sigma, cond, sigma_next, force_fp32, return_extra_output, model_kwargs)
+            self.nfe_b += 1
+            self.sample_nfe_b += batch_size
+            return self._call(self.net_b, x_noised, sigma, cond, sigma_next, force_fp32, return_extra_output, model_kwargs)
         a_mask = self._route_mask(x_noised, sigma, sigma_next)
         n_a = int(a_mask.sum().item())
 

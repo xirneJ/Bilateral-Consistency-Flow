@@ -84,6 +84,38 @@ class RouterTests(unittest.TestCase):
         self.assertEqual(a.calls[0]['labels'], [0.0])
         self.assertEqual(b.calls[0]['labels'], [1.0])
 
+    def test_forced_sequence_overrides_raw_route(self):
+        a, b = DummyNet(1.0), DummyNet(2.0)
+        router = BiCoRouter(a, b, tau_route=0.2)
+        router.set_force_expert_sequence('B,A,B')
+        x = torch.zeros(2, 3, 2, 2, 2)
+        tags = []
+        # Step 0 has a long raw interval (> tau) but must still call B.
+        # Step 1 has a short raw interval (< tau) but must still call A.
+        for step_idx, (t_cur, t_next) in enumerate([(0.9, 0.1), (0.9, 0.85), (0.5, 0.0)]):
+            router.set_step_index(step_idx)
+            router.set_route_times(
+                torch.full((2, 1, 1, 1, 1), t_cur),
+                torch.full((2, 1, 1, 1, 1), t_next),
+            )
+            out = router(x, sigma=torch.full((2, 1, 1, 1, 1), t_cur))
+            tags.append(out[0, 0, 0, 0, 0].item())
+        self.assertEqual(tags, [2.0, 1.0, 2.0])
+        self.assertEqual(router.nfe_counts(), {
+            'nfe_a': 1, 'nfe_b': 2, 'nfe_total': 3,
+            'sample_nfe_a': 2, 'sample_nfe_b': 4, 'sample_nfe_total': 6,
+        })
+        self.assertEqual([len(a.calls), len(b.calls)], [1, 2])
+
+    def test_forced_sequence_validation(self):
+        router = BiCoRouter(DummyNet(1.0), DummyNet(2.0), tau_route=0.2)
+        with self.assertRaises(ValueError):
+            router.set_force_expert_sequence('A,X,B')
+        router.set_force_expert_sequence('BAB')
+        self.assertEqual(router.force_expert_sequence, ('B', 'A', 'B'))
+        router.set_force_expert_sequence(None)
+        self.assertIsNone(router.force_expert_sequence)
+
     def test_delegates_model_metadata_to_expert_a(self):
         a, b = DummyNet(1.0), DummyNet(2.0)
         a.cfg = object()

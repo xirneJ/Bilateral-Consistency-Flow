@@ -66,3 +66,4 @@ bico_inference:
   snapshot_path: ~
   tau_route: ~            # defaults to the snapshot cfg.bico.tau_train
   use_ema: true           # V3 inference selects each expert's EMA or raw net
+  force_expert_sequence: ~  # diagnostic only: e.g. [B, A, B] or "BAB"; None keeps normal routing

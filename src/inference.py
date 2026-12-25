@@ -120,7 +120,15 @@ def run_reverse_diffusion(sampling_cfg: DictConfig, net, noise: TensorLike, init
     # Main sampling loop.
     sc_latents = None
     net_bare = misc.unwrap_module(net)
+    forced_sequence = getattr(net_bare, 'force_expert_sequence', None)
+    if forced_sequence is not None and len(forced_sequence) != len(t_steps) - 1:
+        raise ValueError(
+            f'force_expert_sequence has {len(forced_sequence)} entries but the '
+            f'time grid has {len(t_steps) - 1} steps.'
+        )
     for i in range(len(t_steps) - 1): # 0, ..., N-1
+        if hasattr(net_bare, 'set_step_index'):
+            net_bare.set_step_index(i)
         if hasattr(net_bare, 'set_route_times'):
             # BiCo-Flow routing must see the raw sampling interval, including
             # when consistency sampling replaces sigma_next with zeros.
