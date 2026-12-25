@@ -308,7 +308,9 @@ spikes at K~8.3-8.9K, and q025 final raw net also gives FID 183.87.  A
 lower-LR Stage-6 run (q025, LR=5e-5, G=25K) started at 08:59 on 2026-12-24 in
 0023; it finished at 23:32 with stable A (max grad 0.981, max loss 1.259) and
 6.4M FID 37.7588/39.1010, better than the tau020 25K reference.  A Stage-7
-inference grid on this checkpoint started at 23:53.  The prematurely started partial 0019 medium run was terminated before
+inference grid on this checkpoint completed on 2026-12-25 01:08; its best
+config is NFE=3 `[1.0,0.9,0.5,0.0]` at 35.3071/801.4371 (FID/DINO), with the
+same value across tau_route 0.15-0.25.  A 50K confirmation started at 09:24.  The prematurely started partial 0019 medium run was terminated before
 its first checkpoint.  No 100K or 200K run is active.
 
 ### Checkpoint FID/FDD trend utility

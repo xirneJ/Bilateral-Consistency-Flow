@@ -186,7 +186,9 @@ raw-delta task routing. No new training was launched by the code agent.
   finished at 23:32 with A max grad 0.981 / max loss 1.259 (no instability),
   final 6.4M NFE=1 37.7588/828.6140 and NFE=2 39.1010/853.8005, better than
   the tau020 25K reference.  A Stage-7 inference grid on this final checkpoint
-  started at 23:53.
+  completed on 2026-12-25 01:08; its best config is NFE=3
+  `[1.0, 0.9, 0.5, 0.0]` at 35.3071 / 801.4371 (FID / DINO), with the same
+  value across tau_route 0.15-0.25.  A 50K confirmation started at 09:24.
   Short FID: q025 best NFE=1 FID, q025_poff best NFE=2 FID/DINO and NFE=1
   DINO; all NFE=2 results are worse than NFE=1.  No 100K/200K training is
   queued.  The earlier one-time report check was canceled after T3 completed

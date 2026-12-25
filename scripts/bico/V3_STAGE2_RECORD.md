@@ -541,6 +541,30 @@ existing 25K runs (T1, T2, T3, tau020, tau024) and the three new medium p0
 arms.  The 6.4M result already comes from the medium FID watcher, so this
 queue is restricted to 3.2M.  No 100K training is active.
 
+### Stage-7 grid result (10K)
+
+The ten-configuration grid on the q025 LR=5e-5 final checkpoint completed at
+2026-12-25 01:08.  All values are FID / DINO-FID at 10K:
+
+| Config | Steps | tau_route | FID / DINO |
+|---|---|---:|---:|
+| n2a05 | `[1.0, 0.05, 0.0]` | 0.20 | 38.8858 / 844.9754 |
+| n2a10 | `[1.0, 0.10, 0.0]` | 0.20 | 39.1010 / 853.8005 |
+| n2a15 | `[1.0, 0.15, 0.0]` | 0.20 | 38.8661 / 857.5974 |
+| n2a20 | `[1.0, 0.20, 0.0]` | 0.20 | 38.2983 / 855.7619 |
+| n2b80 | `[1.0, 0.80, 0.0]` | 0.20 | 36.4049 / 809.4586 |
+| n2b90 | `[1.0, 0.90, 0.0]` | 0.20 | 36.2295 / 813.2957 |
+| n3a | `[1.0, 0.8, 0.2, 0.0]` | 0.20 | 36.1276 / 819.6243 |
+| n3b | `[1.0, 0.9, 0.4, 0.0]` | 0.20 | 35.4076 / 816.1721 |
+| n3c | `[1.0, 0.6, 0.2, 0.0]` | 0.20 | 35.3637 / 810.6668 |
+| **n3d** | **`[1.0, 0.9, 0.5, 0.0]`** | 0.20 | **35.3071 / 801.4371** |
+
+n3d is the best config on both metrics and improves on the NFE=1 baseline
+(37.7588 / 828.6140).  A tau_route sweep for n3d at 0.15, 0.18, 0.22 and 0.25
+gave identical values (35.3071 / 801.4371), because all intervals still call
+B then A in the same pattern.  A 50K confirmation of n3d at tau_route=0.20 was
+launched on 2026-12-25 09:24; no 100K run is active.
+
 ## What remains
 
 - **User scope decision (2026-12-23): alpha-factor influence is out of scope;
