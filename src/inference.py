@@ -1,3 +1,4 @@
+import os
 from typing import Sequence, Callable
 from omegaconf import DictConfig
 
@@ -104,8 +105,10 @@ def sample_batch_diffusion(
 # Key diffusion sampling functions.
 
 @misc.profiled_function
-def run_reverse_diffusion(sampling_cfg: DictConfig, net, noise: TensorLike, inits: TensorLike, save_traj_len: int=1, save_traj_step_idx=None, dtype=torch.float64, **step_kwargs) -> TensorLike:
+def run_reverse_diffusion(sampling_cfg: DictConfig, net, noise: TensorLike, inits: TensorLike, save_traj_len: int=1, save_traj_step_idx=None, save_states_dir=None, dtype=torch.float64, **step_kwargs) -> TensorLike:
     batch_size, device = len(noise), noise.device
+    if save_states_dir is not None:
+        os.makedirs(save_states_dir, exist_ok=True)
     t_steps = compute_t_steps(sampling_cfg, stage_idx=0, device=device) # [num_steps + 1]
     t_steps = einops.repeat(t_steps, 'n -> n batch_size 1 1 1 1', batch_size=batch_size).clone() # [num_steps + 1, batch_size, 1, 1, 1, 1]
     t_steps = TensorGroup({k: t_steps for k in noise}) if isinstance(noise, TensorGroup) else t_steps # <k, [num_steps + 1, batch_size, 1, 1, 1, 1]>
@@ -133,9 +136,22 @@ def run_reverse_diffusion(sampling_cfg: DictConfig, net, noise: TensorLike, init
             # BiCo-Flow routing must see the raw sampling interval, including
             # when consistency sampling replaces sigma_next with zeros.
             net_bare.set_route_times(t_steps[i], t_steps[i + 1])
+        x_cur_state = x_next
         x_next, x_denoised, sc_latents = reverse_step_fn(
             net=net, sampling_cfg=sampling_cfg, x_cur=x_next, t_cur=t_steps[i], t_next=t_steps[i + 1], sc_latents=sc_latents,
             step_idx=i, num_steps=len(t_steps) - 1, dtype=dtype, **step_kwargs) # [b, t, c, h, w], [b, t, c, h, w]
+        if save_states_dir is not None:
+            torch.save({
+                'step': i,
+                'expert': forced_sequence[i] if forced_sequence is not None else None,
+                'force_expert_sequence': forced_sequence,
+                'tau_route': getattr(net_bare, 'tau_route', None),
+                'x_cur': x_cur_state.detach().cpu(),
+                'x_next': x_next.detach().cpu(),
+                'x_denoised': x_denoised.detach().cpu(),
+                't_cur': t_steps[i].detach().cpu(),
+                't_next': t_steps[i + 1].detach().cpu(),
+            }, os.path.join(save_states_dir, f'step_{i:03d}.pt'))
         if (i + 1) in selected_traj_idx: # pylint: disable=superfluous-parens
             trajectory.append(x_denoised.float().cpu())
 

@@ -146,7 +146,7 @@ def generate(cfg: DictConfig):
 
     if cfg.save_traj_step_idx is not None:
         assert cfg.save_traj_len is None or len(cfg.save_traj_step_idx) == cfg.save_traj_len, f'Length of `save_traj_step_idx` ({len(cfg.save_traj_step_idx)}) must be equal to `save_traj_len` ({cfg.save_traj_len})'
-    common_kwargs = dict(verbose=False, device=device, save_traj_len=cfg.save_traj_len, save_traj_step_idx=cfg.save_traj_step_idx)
+    common_kwargs = dict(verbose=False, device=device, save_traj_len=cfg.save_traj_len, save_traj_step_idx=cfg.save_traj_step_idx, save_states_dir=cfg.save_states_dir)
     for cur_seeds, cur_labels in lean_tqdm(zip(rank_seeds, labels), total=len(rank_seeds), desc='Generating videos', disable=not cfg.verbose or not dist.is_main_process()):
         with torch.profiler.record_function('data_fetch'):
             batch_real = None if iterator is None else {k: v[:len(cur_seeds)] for k, v in next(iterator).items()} # [batch_size, ...]

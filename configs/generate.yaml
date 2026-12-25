@@ -16,6 +16,7 @@ classes: ~
 batch_size: 1 # Maximum batch size
 save_traj_len: 1 # Should we save the full trajectory or just last samples? If 1, then we return only the last value.
 save_traj_step_idx: ~ # Should we save the trajectory for some particular step idx?
+save_states_dir: ~ # Diagnostic: save x_cur/x_next/x_denoised per reverse step as .pt files.
 use_val_videos: true # Should we use validation videos for sampling?
 allow_tf32: true
 cudnn_benchmark: false # Sometimes, the first iteration with benchmarking is too slow or OOM with this flag.
