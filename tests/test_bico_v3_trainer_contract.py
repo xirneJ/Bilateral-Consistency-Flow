@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import copy
 import json
+import math
 import tempfile
 import unittest
 from pathlib import Path
@@ -17,6 +18,7 @@ from types import SimpleNamespace
 import torch
 
 from src.bico.buffers import ExpertBuffer
+from src.bico.diagnostics import adamw_update_norm, flatten_grads, param_norm
 from src.structs import EasyDict, LossPhase, Nets, Optimizers, TensorGroup
 
 try:
@@ -120,6 +122,30 @@ class TrainerContractTests(unittest.TestCase):
         self.assertTrue(any(not torch.equal(p, p0) for p, p0 in zip(net_a.parameters(), a_net_before)))
         self.assertTrue(all(torch.equal(p, p0) for p, p0 in zip(net_b.parameters(), b_net_before)))
         self.assertTrue(all(torch.equal(p, p0) for p, p0 in zip(ema_b.parameters(), b_ema_before)))
+
+    def test_adamw_update_norm_matches_actual_parameter_delta(self):
+        torch.manual_seed(7)
+        net = torch.nn.Linear(5, 3)
+        before = [p.detach().clone() for p in net.parameters()]
+        opt = torch.optim.AdamW(
+            net.parameters(), lr=1e-2, betas=(0.9, 0.95),
+            eps=1e-8, weight_decay=0.0,
+        )
+        loss = net(torch.randn(8, 5)).pow(2).mean()
+        opt.zero_grad()
+        loss.backward()
+        opt.step()
+        actual = math.sqrt(sum(float((p.detach() - b).pow(2).sum()) for p, b in zip(net.parameters(), before)))
+        self.assertAlmostEqual(actual, adamw_update_norm(opt), places=5)
+
+    def test_diagnostic_gradient_helpers(self):
+        net = torch.nn.Linear(2, 1)
+        loss = net(torch.randn(3, 2)).pow(2).sum()
+        loss.backward()
+        grads = flatten_grads(list(net.parameters()))
+        self.assertEqual(grads.ndim, 1)
+        self.assertGreater(param_norm(net.parameters()), 0.0)
+        self.assertAlmostEqual(float(grads.norm()), float(torch.sqrt(sum(float(p.grad.pow(2).sum()) for p in net.parameters()))), places=5)
 
     def test_freeze_control_file_and_apply_discards_buffer(self):
         with tempfile.TemporaryDirectory(prefix='bico_freeze_test_') as root:

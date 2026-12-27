@@ -95,6 +95,13 @@ bico-v3-base:
       log_every_global_samples: 4096
       alpha_a: null
       alpha_b: null
+      diagnostics:
+        enabled: false
+        group_every: 25
+        dt_experts: ['A']
+        dt_bins: [0.2, 0.4, 0.6, 0.8, 1.0]
+        direction: true
+        ema_diff: true
 
 bico-v3-c1:
   _inherit_: bico-v3-base

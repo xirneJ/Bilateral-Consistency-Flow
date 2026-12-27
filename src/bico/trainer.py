@@ -28,6 +28,7 @@ import torch
 from src.bico.assignment import assign_samples
 from src.bico.buffers import ExpertBuffer
 from src.bico.data_stream import make_resumable_dataloader
+from src.bico.diagnostics import BicoDiagnostics, adamw_update_norm, ema_raw_diff_norm, flatten_grads, param_norm
 from src.bico.ema import update_ema
 from src.bico.sampling import sample_shared_p0
 from src.data import Data, construct_inputs_from_batch
@@ -184,13 +185,18 @@ def _expert_state(exp: Expert) -> dict[str, Any]:
 
 
 def _optimizer_update(cfg: EasyDict, exp: Expert, loss_fn, device: torch.device,
-                      batch: dict[str, Any], alpha: float) -> dict[str, Any]:
+                      batch: dict[str, Any], alpha: float, diagnostics=None,
+                      n_sampled: int = 0) -> dict[str, Any]:
     """Accumulate gradients for exactly exp.buffer.capacity samples and step."""
     net = exp.nets.net
     net.train()
     optimizer = exp.optimizers.optimizer
     grad_scaler = exp.optimizers.grad_scaler
     optimizer.zero_grad(set_to_none=True)
+    diag = diagnostics if diagnostics is not None and diagnostics.enabled else None
+    k_before = exp.k
+    diag_total_parts = []
+    diag_tfm_parts = []
 
     capacity = exp.buffer.capacity
     micro_batch = int(cfg.dataset.batch_gpu)
@@ -206,9 +212,13 @@ def _optimizer_update(cfg: EasyDict, exp: Expert, loss_fn, device: torch.device,
         r = batch['r'][start:end].to(device)
         diag_used += int(batch['is_diag'][start:end].sum().item())
         losses = loss_fn(
-            net=net, x=x, cond=cond, phase=LossPhase.Gen, cur_step=exp.k,
+            net=net, x=x, cond=cond, phase=LossPhase.Gen, cur_step=k_before,
             forced_t=t, forced_t_next=r, forced_alpha=alpha,
         )
+        if diag is not None:
+            diag_total_parts.append(losses.total.detach().float().cpu())
+            tfm = losses.get('trajectory_FM', torch.zeros_like(losses.total))
+            diag_tfm_parts.append(tfm.detach().float().cpu())
         loss = losses.total.sum() / capacity
         if grad_scaler is None:
             loss.backward()
@@ -225,22 +235,67 @@ def _optimizer_update(cfg: EasyDict, exp: Expert, loss_fn, device: torch.device,
     if cfg.training.grad_nan_to_num:
         misc.grad_nan_to_num_(net.named_parameters())
     grad_norm = 0.0
-    if cfg.model.grad_clip.norm is not None:
-        grad_norm = float(torch.nn.utils.clip_grad_norm_(net.parameters(), float(cfg.model.grad_clip.norm)))
+    clip_norm = None if cfg.model.grad_clip.norm is None else float(cfg.model.grad_clip.norm)
+    if clip_norm is not None:
+        grad_norm = float(torch.nn.utils.clip_grad_norm_(net.parameters(), clip_norm))
+    grad_flat = None
+    grad_norm_post = None
+    clip_active = False
+    param_norm_before = None
+    if diag is not None:
+        params_for_diag = list(net.parameters())
+        param_norm_before = param_norm(params_for_diag)
+        grad_flat = flatten_grads(params_for_diag)
+        grad_norm_post = float(grad_flat.norm().item())
+        grad_norm_pre = grad_norm if clip_norm is not None else grad_norm_post
+        clip_active = bool(clip_norm is not None and grad_norm_pre > clip_norm)
+    else:
+        grad_norm_pre = grad_norm if clip_norm is not None else None
     if grad_scaler is None:
         optimizer.step()
     else:
         grad_scaler.step(optimizer)
+    update_norm = None
+    if diag is not None:
+        update_norm = adamw_update_norm(optimizer)
     if exp.optimizers.lr_scheduler is not None:
         if hasattr(exp.optimizers.lr_scheduler, 'set_cur_nimg'):
-            exp.optimizers.lr_scheduler.set_cur_nimg(exp.k * exp.buffer.capacity)
+            exp.optimizers.lr_scheduler.set_cur_nimg(k_before * exp.buffer.capacity)
         exp.optimizers.lr_scheduler.step()
     if grad_scaler is not None:
         grad_scaler.update()
-    ema_beta = update_ema(cfg, net, exp.nets.ema, exp.k)
+    ema_beta = update_ema(cfg, net, exp.nets.ema, k_before)
+    ema_diff = None
+    if diag is not None and diag.ema_diff:
+        ema_diff = ema_raw_diff_norm(net, exp.nets.ema)
     exp.used_diag += diag_used
     exp.k += 1
     lr = float(optimizer.param_groups[0]['lr'])
+    if diag is not None:
+        diag.log_update(
+            expert=exp.name, k=exp.k, n_sampled=n_sampled, lr=lr,
+            param_norm_before=param_norm_before, update_norm=update_norm,
+            grad_norm_pre=grad_norm_pre, grad_norm_post=grad_norm_post,
+            clip_norm=clip_norm, clip_active=clip_active,
+            grad_flat=grad_flat, ema_diff=ema_diff,
+        )
+        # The per-delta-t loss statistics come from the main pass.  Group
+        # gradient norms intentionally use a separate, cadence-limited pass.
+        batch_t = batch['t'].detach().float().cpu()
+        batch_r = batch['r'].detach().float().cpu()
+        batch_is_diag = batch['is_diag'].detach().cpu()
+        total_cpu = torch.cat(diag_total_parts) if diag_total_parts else None
+        tfm_cpu = torch.cat(diag_tfm_parts) if diag_tfm_parts else None
+        diag.log_dt_update(
+            expert=exp.name, k=exp.k, n_sampled=n_sampled,
+            t=batch_t, r=batch_r, is_diag=batch_is_diag,
+            loss_total=total_cpu, loss_tfm=tfm_cpu,
+        )
+        diag.log_dt_group_gradients(
+            expert=exp.name, k=exp.k, cur_step=k_before, n_sampled=n_sampled,
+            net=net, loss_fn=loss_fn, batch=batch, alpha=alpha,
+            capacity=capacity, micro_batch=micro_batch, device=device,
+        )
     return {
         'loss_total': sums['loss_total'] / capacity,
         'loss_tfm': sums['loss_tfm'] / capacity,
@@ -348,6 +403,7 @@ def run_bico_training(cfg: EasyDict) -> None:
     output_dir.mkdir(parents=True, exist_ok=True)
     logs_dir = output_dir / 'bico_logs'
     logs_dir.mkdir(parents=True, exist_ok=True)
+    diagnostics = BicoDiagnostics(cfg, output_dir, device)
 
     # Load resume state before constructing the data loader so that the loader
     # can start at exactly the consumed sample position.
@@ -581,7 +637,8 @@ def run_bico_training(cfg: EasyDict) -> None:
             while len(exp.buffer) >= exp.buffer.capacity and not exp.frozen:
                 alpha = alpha_value(exp)
                 popped = exp.buffer.pop_batch()
-                stats = _optimizer_update(cfg, exp, loss_fn, device, popped, alpha)
+                stats = _optimizer_update(cfg, exp, loss_fn, device, popped, alpha,
+                                          diagnostics=diagnostics, n_sampled=global_state['n_sampled'])
                 record = {
                     'event': 'update',
                     'expert': name,
