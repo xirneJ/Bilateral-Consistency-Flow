@@ -169,6 +169,8 @@ class BicoDiagnostics:
         clip_active: bool,
         grad_flat: Optional[torch.Tensor],
         ema_diff: Optional[float],
+        loss_total: Optional[float] = None,
+        loss_tfm: Optional[float] = None,
     ) -> None:
         if not self.enabled:
             return
@@ -188,6 +190,8 @@ class BicoDiagnostics:
             'k': int(k),
             'n_sampled': int(n_sampled),
             'lr': float(lr),
+            'loss_total': None if loss_total is None else float(loss_total),
+            'loss_tfm': None if loss_tfm is None else float(loss_tfm),
             'param_norm_before': None if param_norm_before is None else float(param_norm_before),
             'update_norm': None if update_norm is None else float(update_norm),
             'relative_update': None if (update_norm is None or not param_norm_before) else float(update_norm / param_norm_before),

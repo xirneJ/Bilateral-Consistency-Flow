@@ -278,6 +278,8 @@ def _optimizer_update(cfg: EasyDict, exp: Expert, loss_fn, device: torch.device,
             grad_norm_pre=grad_norm_pre, grad_norm_post=grad_norm_post,
             clip_norm=clip_norm, clip_active=clip_active,
             grad_flat=grad_flat, ema_diff=ema_diff,
+            loss_total=sums['loss_total'] / capacity,
+            loss_tfm=sums['loss_tfm'] / capacity,
         )
         # The per-delta-t loss statistics come from the main pass.  Group
         # gradient norms intentionally use a separate, cadence-limited pass.
