@@ -192,11 +192,13 @@ raw-delta task routing. No new training was launched by the code agent.
   with FID-50K 31.9498 / DINO-FID-50K 772.0133.  This is the selected final
   candidate: q025, LR=5e-5, NFE=3 `[1.0,0.9,0.5,0.0]`, tau_route=0.20.
   Short FID: q025 best NFE=1 FID, q025_poff best NFE=2 FID/DINO and NFE=1
-  DINO; all NFE=2 results are worse than NFE=1.  The q025 LR=5e-5 100K
-  extension started at 12:26 on 2026-12-25 in experiment 0025; an initial
-  0024 attempt failed because its resume path was relative, and 0025 uses the
-  absolute 0023 checkpoint.  No 200K run is active.  The earlier one-time
-  report check was canceled after T3 completed early.
+  DINO; all NFE=2 results are worse than NFE=1.  The q025 LR=5e-5 100K run
+  resumed from 9.6M in experiment 0026 at 00:33 on 2026-12-26 and finished at
+  25.6M on 2026-12-27 12:32.  Its FID collapsed after 9.6M (n3d: 12.8M
+  178.56/2209.76, 16.0M 139.83/1875.81, 25.6M 146.76/1955.25).  A again
+  showed max grad 9.16 / max loss 2.30 at K=18815/18889; the endpoint is not
+  usable.  No 200K run is active; the next step is to fix A instability and
+  choose/confirm the 9.6M or 25K checkpoint.
 - Complete-state resume was smoke-tested on the C2 T2 run (G=4 -> G=5 in a
   fresh experiment directory with `bico.resume_checkpoint`); K_A/K_B and
   buffers continued from the snapshot.  The supported G-extension path is

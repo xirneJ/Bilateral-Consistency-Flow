@@ -578,6 +578,36 @@ relative path; 0025 uses the absolute path and is running.  A post-100K trend
 watcher waits for its exit marker and will evaluate every retained checkpoint
 with one-step and n3d NFE=3 FID.  No 200K run is active.
 
+## 100K final result (quality failed)
+
+The resumed 100K run (0026) completed at 2026-12-27 12:32:
+`N=25,600,000`, `P_A=0.4799618359375`, `K_A=47996 / K_B=52003`,
+zero discarded samples, and retained snapshots 12.8M, 16.0M, 19.2M, 22.4M,
+25.6M.  The 9.6M start and 25K source remain available.
+
+The 100K trend FID/FDD did not improve; it collapsed immediately after 9.6M:
+
+| checkpoint | one1 FID / DINO | n3d FID / DINO |
+|---|---:|---:|
+| 12.8M | 181.9641 / 2264.9686 | 178.5568 / 2209.7583 |
+| 16.0M | 142.7744 / 1876.6152 | 139.8282 / 1875.8142 |
+| 19.2M | 139.7138 / 1854.7805 | 137.5813 / 1848.3023 |
+| 22.4M | 139.3655 / 1858.7170 | 137.2875 / 1870.3502 |
+| 25.6M | 152.1026 / 1971.1684 | 146.7577 / 1955.2534 |
+
+The A expert had the same failure mode again: max grad 9.1618 at K=18815,
+max loss_tfm 2.2992 at K=18889, final loss_tfm 1.2715; B stayed stable
+(max grad 0.8156, final loss_tfm 0.9362).  For reference, 9.6M had n3d forced
+AAB FID 32.1337 / DINO 753.5364 at 10K, while the 25K n3d result was
+35.3071 / 801.4371 at 10K and 31.9498 / 772.0133 at 50K.  The 100K endpoint
+and post-9.6M checkpoints are not usable candidates.  Do not use 200K on this
+run; the best remaining candidate is the 9.6M checkpoint (or the 25K/6.4M
+selected checkpoint), subject to 50K confirmation.
+
+The next fix before further long training must address A instability at higher
+K: lower LR further, different warmup, or a different A schedule, then repeat a
+short/medium stability test.  The 100K trend watcher completed and GPU0 is idle.
+
 ## What remains
 
 - **User scope decision (2026-12-23): alpha-factor influence is out of scope;
@@ -587,11 +617,13 @@ with one-step and n3d NFE=3 FID.  No 200K run is active.
 - The 25K medium p0 screen, medium FID, 3.2M trend and Stage-7 grid are
   complete.  Selected candidate: q025 + LR=5e-5 + NFE=3
   `[1.0,0.9,0.5,0.0]` + tau_route=0.20, with 50K FID 31.9498 / DINO 772.0133.
-- The q025 LR=5e-5 100K extension started at 2026-12-25 12:26 in experiment
-  0025 and is running; checkpoints every 3.2M.  No 200K run is active.
-- Remaining: finish the 100K run and evaluate its retained checkpoints with
-  the selected NFE=3 inference grid (plus one-step baseline as needed), then
-  final checkpoint selection.  q0/q0.75 and full-p0 variants remain untested
-  and are not in the current critical path.
+- The q025 LR=5e-5 100K run resumed as 0026 and completed at 25.6M on
+  2026-12-27 12:32, but its FID collapsed after 9.6M; it is not a usable final
+  model.  No 200K run is active.
+- Remaining: choose between the 9.6M checkpoint and the 25K/6.4M checkpoint,
+  run a 50K confirmation for the chosen one, and fix A instability at higher K
+  (lower LR, different warmup, or a different A schedule) before any further
+  long training.  q0/q0.75 and full-p0 variants remain untested and are not in
+  the current critical path.
 - The original one-time scheduled check was canceled after T3 completed early;
   it is no longer needed.

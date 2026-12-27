@@ -312,11 +312,14 @@ inference grid on this checkpoint completed on 2026-12-25 01:08; its best
 config is NFE=3 `[1.0,0.9,0.5,0.0]` at 35.3071/801.4371 (FID/DINO), with the
 same value across tau_route 0.15-0.25.  Its 50K confirmation completed at 09:58
 with FID-50K 31.9498 / DINO-FID-50K 772.0133, selecting q025 + LR=5e-5 +
-NFE=3 `[1.0,0.9,0.5,0.0]` + tau_route=0.20.  The 100K extension started at
-12:26 on 2026-12-25 in 0025; an initial 0024 attempt failed on a relative
-resume path, so 0025 uses the absolute 0023 checkpoint.  The prematurely
-started partial 0019 medium run was terminated before its first checkpoint.
-No 200K run is active.
+NFE=3 `[1.0,0.9,0.5,0.0]` + tau_route=0.20.  The 100K run resumed from 9.6M
+in 0026 at 00:33 on 2026-12-26 and completed at 25.6M on 2026-12-27 12:32,
+but its FID collapsed immediately after 9.6M (n3d 12.8M 178.56/2209.76,
+16.0M 139.83/1875.81, 25.6M 146.76/1955.25).  A again showed max grad 9.16 /
+max loss 2.30 at K=18815/18889.  The 100K endpoint is not usable; no 200K run
+is active.  The next step is to fix A instability and confirm the 9.6M or 25K
+checkpoint.  The prematurely started partial 0019 medium run was terminated
+before its first checkpoint.
 
 ### Checkpoint FID/FDD trend utility
 
