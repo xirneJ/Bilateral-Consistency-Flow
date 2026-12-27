@@ -41,3 +41,5 @@ bico:
     dt_bins: [0.2, 0.4, 0.6, 0.8, 1.0]
     direction: true
     ema_diff: true
+    group_cosine: true
+    per_sample_grad_every: 0

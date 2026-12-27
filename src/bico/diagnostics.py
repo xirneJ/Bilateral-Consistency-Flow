@@ -144,6 +144,8 @@ class BicoDiagnostics:
         self.dt_edges = [float(x) for x in d.get('dt_bins', [0.2, 0.4, 0.6, 0.8, 1.0])]
         self.direction = bool(d.get('direction', True))
         self.ema_diff = bool(d.get('ema_diff', True))
+        self.group_cosine = bool(d.get('group_cosine', True))
+        self.per_sample_grad_every = int(d.get('per_sample_grad_every', 0) or 0)
         self.device = device
         self.logs_dir = Path(output_dir) / 'bico_logs'
         self.logs_dir.mkdir(parents=True, exist_ok=True)
@@ -286,6 +288,7 @@ class BicoDiagnostics:
         capacity: int,
         micro_batch: int,
         device: torch.device,
+        full_grad_norm: Optional[float] = None,
     ) -> None:
         """Compute per-dt-group gradient norms on a diagnostic subset.
 
@@ -302,11 +305,16 @@ class BicoDiagnostics:
         is_diag = batch['is_diag'].to(device)
         params = [p for p in net.parameters() if p.requires_grad]
         groups = []
-        for lo, hi, mask in self._bins(expert, t, r, is_diag):
+        group_labels = []
+        group_vecs = []
+        for group_idx, (lo, hi, mask) in enumerate(self._bins(expert, t, r, is_diag)):
+            label = f'G{group_idx + 1}' if expert == 'A' else str(lo)
+            group_labels.append(label)
             idx = torch.nonzero(mask, as_tuple=False).reshape(-1)
             n = int(idx.numel())
             if n == 0:
-                groups.append({'lo': lo, 'hi': hi, 'n': 0, 'grad_norm_contrib': None})
+                groups.append({'label': label, 'lo': lo, 'hi': hi, 'n': 0, 'grad_norm_contrib': None})
+                group_vecs.append(None)
                 continue
             acc = None
             x_all = batch['x'][idx].to(device)
@@ -334,14 +342,117 @@ class BicoDiagnostics:
             contrib_norm = float(acc.norm().item())
             mean_norm = contrib_norm * float(capacity) / float(n)
             groups.append({
+                'label': label,
                 'lo': lo,
                 'hi': hi,
                 'n': n,
                 'grad_norm_contrib': contrib_norm,
                 'grad_norm_mean': mean_norm,
+                'grad_norm_contrib_ratio': None if not full_grad_norm else contrib_norm / float(full_grad_norm),
             })
+            group_vecs.append(acc.detach().to(torch.float16))
+        cos_matrix = None
+        if self.group_cosine:
+            cos_matrix = []
+            for i in range(len(group_vecs)):
+                row = []
+                for j in range(len(group_vecs)):
+                    if i == j:
+                        row.append(1.0 if group_vecs[i] is not None else None)
+                    elif group_vecs[i] is None or group_vecs[j] is None:
+                        row.append(None)
+                    else:
+                        row.append(_chunked_cos(group_vecs[i], group_vecs[j]))
+                cos_matrix.append(row)
         _write_jsonl(self.dt_path, {
             'event': 'dt_group_grad',
+            'expert': expert,
+            'k': int(k),
+            'n_sampled': int(n_sampled),
+            'groups': groups,
+            'group_labels': group_labels,
+            'cos_matrix': cos_matrix,
+            'full_grad_norm': full_grad_norm,
+            'time': time.time(),
+        })
+        if self.per_sample_grad_every > 0 and int(k) % self.per_sample_grad_every == 0:
+            self.log_dt_per_sample_gradients(
+                expert=expert, k=k, cur_step=cur_step, n_sampled=n_sampled,
+                net=net, loss_fn=loss_fn, batch=batch, alpha=alpha,
+                device=device,
+            )
+
+    def log_dt_per_sample_gradients(
+        self,
+        expert: str,
+        k: int,
+        cur_step: int,
+        n_sampled: int,
+        net: torch.nn.Module,
+        loss_fn,
+        batch: dict[str, Any],
+        alpha: float,
+        device: torch.device,
+    ) -> None:
+        """Per-sample gradient norms for the selected update.
+
+        This is intentionally much rarer than the group-gradient pass: it runs
+        one backward per sample.  It exists to test whether a group spike is
+        caused by a few samples rather than the whole interval.
+        """
+        if not self.enabled or expert not in self.dt_experts:
+            return
+        t = batch['t'].to(device)
+        r = batch['r'].to(device)
+        is_diag = batch['is_diag'].to(device)
+        params = [p for p in net.parameters() if p.requires_grad]
+        groups = []
+        for group_idx, (lo, hi, mask) in enumerate(self._bins(expert, t, r, is_diag)):
+            idx = torch.nonzero(mask, as_tuple=False).reshape(-1)
+            label = f'G{group_idx + 1}' if expert == 'A' else str(lo)
+            if idx.numel() == 0:
+                groups.append({'label': label, 'lo': lo, 'hi': hi, 'n': 0})
+                continue
+            norms = []
+            loss_tfms = []
+            loss_totals = []
+            ts = []
+            rs = []
+            for j in idx.tolist():
+                x = batch['x'][j:j + 1].to(device)
+                cond = batch['cond'][j:j + 1]
+                tt = batch['t'][j:j + 1].to(device)
+                rr = batch['r'][j:j + 1].to(device)
+                losses = loss_fn(
+                    net=net, x=x, cond=cond, phase=LossPhase.Gen,
+                    cur_step=cur_step, forced_t=tt, forced_t_next=rr,
+                    forced_alpha=alpha,
+                )
+                total = losses.total.sum()
+                tfm = losses.get('trajectory_FM', losses.total).sum()
+                grads = torch.autograd.grad(total, params, retain_graph=False, allow_unused=True)
+                sq = 0.0
+                for g in grads:
+                    if g is not None:
+                        sq += float(g.detach().float().pow(2).sum().item())
+                norms.append(math.sqrt(sq))
+                loss_tfms.append(float(tfm.detach().item()))
+                loss_totals.append(float(total.detach().item()))
+                ts.append(float(tt.reshape(-1)[0].item()))
+                rs.append(float(rr.reshape(-1)[0].item()))
+            groups.append({
+                'label': label,
+                'lo': lo,
+                'hi': hi,
+                'n': len(norms),
+                'sample_grad_norms': norms,
+                'sample_loss_tfm': loss_tfms,
+                'sample_loss_total': loss_totals,
+                'sample_t': ts,
+                'sample_r': rs,
+            })
+        _write_jsonl(self.dt_path, {
+            'event': 'dt_per_sample_grad',
             'expert': expert,
             'k': int(k),
             'n_sampled': int(n_sampled),

@@ -297,6 +297,7 @@ def _optimizer_update(cfg: EasyDict, exp: Expert, loss_fn, device: torch.device,
             expert=exp.name, k=exp.k, cur_step=k_before, n_sampled=n_sampled,
             net=net, loss_fn=loss_fn, batch=batch, alpha=alpha,
             capacity=capacity, micro_batch=micro_batch, device=device,
+            full_grad_norm=grad_norm_post,
         )
     return {
         'loss_total': sums['loss_total'] / capacity,
