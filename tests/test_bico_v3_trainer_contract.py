@@ -145,7 +145,7 @@ class TrainerContractTests(unittest.TestCase):
         grads = flatten_grads(list(net.parameters()))
         self.assertEqual(grads.ndim, 1)
         self.assertGreater(param_norm(net.parameters()), 0.0)
-        self.assertAlmostEqual(float(grads.norm()), float(torch.sqrt(sum(float(p.grad.pow(2).sum()) for p in net.parameters()))), places=5)
+        self.assertAlmostEqual(float(grads.norm()), math.sqrt(sum(float(p.grad.pow(2).sum()) for p in net.parameters())), places=5)
 
     def test_freeze_control_file_and_apply_discards_buffer(self):
         with tempfile.TemporaryDirectory(prefix='bico_freeze_test_') as root:
