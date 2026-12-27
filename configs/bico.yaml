@@ -32,3 +32,12 @@ bico:
     offdiag_location: -0.4
     offdiag_scale: 1.0
     offdiag_eps: 0.0
+  # Optional stability diagnostics; disabled by default and does not change
+  # the training objective or optimizer.
+  diagnostics:
+    enabled: false
+    group_every: 25
+    dt_experts: ['A']
+    dt_bins: [0.2, 0.4, 0.6, 0.8, 1.0]
+    direction: true
+    ema_diff: true
