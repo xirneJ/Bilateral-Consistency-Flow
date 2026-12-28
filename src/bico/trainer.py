@@ -197,6 +197,7 @@ def _optimizer_update(cfg: EasyDict, exp: Expert, loss_fn, device: torch.device,
     k_before = exp.k
     diag_total_parts = []
     diag_tfm_parts = []
+    diag_noise_parts = []
 
     capacity = exp.buffer.capacity
     micro_batch = int(cfg.dataset.batch_gpu)
@@ -211,14 +212,23 @@ def _optimizer_update(cfg: EasyDict, exp: Expert, loss_fn, device: torch.device,
         t = batch['t'][start:end].to(device)
         r = batch['r'][start:end].to(device)
         diag_used += int(batch['is_diag'][start:end].sum().item())
-        losses = loss_fn(
-            net=net, x=x, cond=cond, phase=LossPhase.Gen, cur_step=k_before,
-            forced_t=t, forced_t_next=r, forced_alpha=alpha,
-        )
+        if diag is not None:
+            losses = loss_fn(
+                net=net, x=x, cond=cond, phase=LossPhase.Gen, cur_step=k_before,
+                forced_t=t, forced_t_next=r, forced_alpha=alpha, return_noise=True,
+            )
+        else:
+            losses = loss_fn(
+                net=net, x=x, cond=cond, phase=LossPhase.Gen, cur_step=k_before,
+                forced_t=t, forced_t_next=r, forced_alpha=alpha,
+            )
         if diag is not None:
             diag_total_parts.append(losses.total.detach().float().cpu())
             tfm = losses.get('trajectory_FM', torch.zeros_like(losses.total))
             diag_tfm_parts.append(tfm.detach().float().cpu())
+            noise = losses.get('noise_unscaled')
+            if noise is not None:
+                diag_noise_parts.append(noise.detach().float().cpu())
         loss = losses.total.sum() / capacity
         if grad_scaler is None:
             loss.backward()
@@ -288,6 +298,7 @@ def _optimizer_update(cfg: EasyDict, exp: Expert, loss_fn, device: torch.device,
         batch_is_diag = batch['is_diag'].detach().cpu()
         total_cpu = torch.cat(diag_total_parts) if diag_total_parts else None
         tfm_cpu = torch.cat(diag_tfm_parts) if diag_tfm_parts else None
+        noise_cpu = torch.cat(diag_noise_parts) if diag_noise_parts else None
         diag.log_dt_update(
             expert=exp.name, k=exp.k, n_sampled=n_sampled,
             t=batch_t, r=batch_r, is_diag=batch_is_diag,
@@ -297,7 +308,7 @@ def _optimizer_update(cfg: EasyDict, exp: Expert, loss_fn, device: torch.device,
             expert=exp.name, k=exp.k, cur_step=k_before, n_sampled=n_sampled,
             net=net, loss_fn=loss_fn, batch=batch, alpha=alpha,
             capacity=capacity, micro_batch=micro_batch, device=device,
-            full_grad_norm=grad_norm_post,
+            full_grad_norm=grad_norm_post, noise=noise_cpu,
         )
     return {
         'loss_total': sums['loss_total'] / capacity,

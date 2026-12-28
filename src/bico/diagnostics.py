@@ -289,6 +289,7 @@ class BicoDiagnostics:
         micro_batch: int,
         device: torch.device,
         full_grad_norm: Optional[float] = None,
+        noise: Optional[torch.Tensor] = None,
     ) -> None:
         """Compute per-dt-group gradient norms on a diagnostic subset.
 
@@ -321,6 +322,7 @@ class BicoDiagnostics:
             cond_all = batch['cond'][idx]
             t_all = batch['t'][idx].to(device)
             r_all = batch['r'][idx].to(device)
+            noise_all = noise[idx].to(device) if noise is not None else None
             for start in range(0, n, max(1, micro_batch)):
                 end = min(start + micro_batch, n)
                 x = x_all[start:end]
@@ -331,6 +333,7 @@ class BicoDiagnostics:
                     net=net, x=x, cond=cond, phase=LossPhase.Gen,
                     cur_step=cur_step, forced_t=tt, forced_t_next=rr,
                     forced_alpha=alpha,
+                    forced_noise=None if noise_all is None else noise_all[start:end],
                 )
                 loss = losses.total.sum() / float(capacity)
                 grads = torch.autograd.grad(loss, params, retain_graph=False, allow_unused=True)
@@ -379,7 +382,7 @@ class BicoDiagnostics:
             self.log_dt_per_sample_gradients(
                 expert=expert, k=k, cur_step=cur_step, n_sampled=n_sampled,
                 net=net, loss_fn=loss_fn, batch=batch, alpha=alpha,
-                device=device,
+                device=device, noise=noise,
             )
 
     def log_dt_per_sample_gradients(
@@ -393,6 +396,7 @@ class BicoDiagnostics:
         batch: dict[str, Any],
         alpha: float,
         device: torch.device,
+        noise: Optional[torch.Tensor] = None,
     ) -> None:
         """Per-sample gradient norms for the selected update.
 
@@ -427,6 +431,7 @@ class BicoDiagnostics:
                     net=net, x=x, cond=cond, phase=LossPhase.Gen,
                     cur_step=cur_step, forced_t=tt, forced_t_next=rr,
                     forced_alpha=alpha,
+                    forced_noise=None if noise is None else noise[j:j + 1].to(device),
                 )
                 total = losses.total.sum()
                 tfm = losses.get('trajectory_FM', losses.total).sum()

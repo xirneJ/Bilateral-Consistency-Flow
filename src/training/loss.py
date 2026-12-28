@@ -544,7 +544,8 @@ class AlphaFlowLoss(RecFlowLoss):
 
 
     def forward(self, net, x, cond, augment_pipe=None, phase=LossPhase.Gen, cur_step=None, force_t_val: Optional[float]=None, force_t_r_dt_val=None, align_ctx=None, compute_decomposed_loss=False,
-                forced_t: Optional[torch.Tensor]=None, forced_t_next: Optional[torch.Tensor]=None, forced_alpha: Optional[float]=None) -> EasyDict[str, torch.Tensor]:
+                forced_t: Optional[torch.Tensor]=None, forced_t_next: Optional[torch.Tensor]=None, forced_alpha: Optional[float]=None,
+                forced_noise: Optional[torch.Tensor]=None, return_noise: bool=False) -> EasyDict[str, torch.Tensor]:
         _ = force_t_val ## Unused variable
         assert x.ndim == 5, f"Expected x to have 5 dimensions: [b, t, c, h, w], got {x.shape} instead."
         batch_size = len(x) # [1]
@@ -562,7 +563,10 @@ class AlphaFlowLoss(RecFlowLoss):
         else:
             # Sample t, t_next and alpha, dt = (t - t_next) * alpha
             t, t_next, dt, alpha = self.sample_traj_params(x_aug.shape[0], cur_step, x_aug.device) # [b, 1, 1, 1, 1], [b, 1, 1, 1, 1]
-        noise_unscaled = torch.randn_like(x_aug) # [b, t, c, h, w]
+        if forced_noise is None:
+            noise_unscaled = torch.randn_like(x_aug) # [b, t, c, h, w]
+        else:
+            noise_unscaled = forced_noise.to(device=x_aug.device, dtype=x_aug.dtype)
         noise_scaled = noise_unscaled * t # [b, t, c, h, w]
         x_t = self.apply_noise(x_aug, noise_scaled, t, net) # [b, t, c, h, w]
         velocity = noise_unscaled - x_aug # [b, t, c, h, w]
@@ -614,6 +618,8 @@ class AlphaFlowLoss(RecFlowLoss):
             trajectory_consistency     = loss_tcc, # [b]
             trajectory_sum             = loss_tfm_plus_tcc, # [b]
             ))
+        if return_noise:
+            loss_dict['noise_unscaled'] = noise_unscaled
         return loss_dict
 
 #----------------------------------------------------------------------------

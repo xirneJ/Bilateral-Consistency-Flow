@@ -40,15 +40,19 @@ except Exception as exc:  # pragma: no cover - depends on installed extras
 
 
 class _FakeLoss:
-    def __call__(self, *, net, x, cond, phase, cur_step, forced_t, forced_t_next, forced_alpha):
+    def __call__(self, *, net, x, cond, phase, cur_step, forced_t, forced_t_next, forced_alpha,
+                 forced_noise=None, return_noise=False):
         del cond, phase, cur_step, forced_t, forced_t_next, forced_alpha
         pred = net(x).squeeze(-1)
         total = pred.square()
-        return EasyDict(
+        out = EasyDict(
             total=total,
             trajectory_FM=total,
             trajectory_consistency=torch.zeros_like(total),
         )
+        if return_noise:
+            out.noise_unscaled = torch.zeros_like(x) if forced_noise is None else forced_noise
+        return out
 
 
 @unittest.skipUnless(
