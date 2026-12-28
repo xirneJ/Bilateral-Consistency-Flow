@@ -322,7 +322,7 @@ class BicoDiagnostics:
             cond_all = batch['cond'][idx]
             t_all = batch['t'][idx].to(device)
             r_all = batch['r'][idx].to(device)
-            noise_all = noise[idx].to(device) if noise is not None else None
+            noise_all = noise.to(device)[idx] if noise is not None else None
             for start in range(0, n, max(1, micro_batch)):
                 end = min(start + micro_batch, n)
                 x = x_all[start:end]
