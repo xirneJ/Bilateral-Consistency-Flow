@@ -63,6 +63,39 @@ class SamplingTests(unittest.TestCase):
         self.assertTrue(bool((t2[diag2] == r2[diag2]).all()))
         self.assertTrue(bool((t2 >= 0).all() and (t2 <= 1).all()))
 
+    def test_offdiag_group_reweighting_preserves_b_and_a_mass(self):
+        n = 300000
+        edges = [0.2, 0.4, 0.6, 0.8, 1.0]
+        g = torch.Generator(device='cpu').manual_seed(11)
+        t0, r0, d0 = sample_shared_p0(
+            n, 0.25, 'cpu', generator=g, offdiag_distribution='uniform_triangle',
+            offdiag_group_weights=[1.0, 1.0, 1.0, 1.0], offdiag_group_edges=edges,
+        )
+        g = torch.Generator(device='cpu').manual_seed(12)
+        t1, r1, d1 = sample_shared_p0(
+            n, 0.25, 'cpu', generator=g, offdiag_distribution='uniform_triangle',
+            offdiag_group_weights=[0.5, 1.0, 1.0, 1.0], offdiag_group_edges=edges,
+        )
+        def stats(t, r, d):
+            dt = (t - r)[~d]
+            a = dt > edges[0]
+            frac_a = float(a.float().mean())
+            frac_b_region = float((dt <= edges[0]).float().mean())
+            gs = []
+            for lo, hi in zip(edges[:-1], edges[1:]):
+                gs.append(float(((dt > lo) & (dt <= hi)).sum()) / max(1, int(a.sum())))
+            return frac_a, frac_b_region, gs
+        fa0, fb0, gs0 = stats(t0, r0, d0)
+        fa1, fb1, gs1 = stats(t1, r1, d1)
+        self.assertAlmostEqual(fa0, 0.64, delta=0.01)
+        self.assertAlmostEqual(fa1, 0.64, delta=0.01)
+        self.assertAlmostEqual(fb0, 0.36, delta=0.01)
+        self.assertAlmostEqual(fb1, 0.36, delta=0.01)
+        for got, want in zip(gs0, [0.4375, 0.3125, 0.1875, 0.0625]):
+            self.assertAlmostEqual(got, want, delta=0.01)
+        for got, want in zip(gs1, [0.28, 0.40, 0.24, 0.08]):
+            self.assertAlmostEqual(got, want, delta=0.01)
+
     def test_raw_delta_routing_and_boundary(self):
         t = torch.tensor([0.9, 0.4, 0.2, 0.7])
         r = torch.tensor([0.1, 0.4, 0.2, 0.3])

@@ -594,6 +594,8 @@ def run_bico_training(cfg: EasyDict) -> None:
     checkpoint_every = cfg.bico.checkpoint_every_global_samples
     checkpoint_every = int(checkpoint_every) if checkpoint_every is not None else None
     log_every = int(cfg.bico.log_every_global_samples)
+    stop_at_a_k = cfg.bico.get('stop_at_a_k', None) if hasattr(cfg.bico, 'get') else None
+    stop_at_a_k = int(stop_at_a_k) if stop_at_a_k is not None else None
     global_state['routed'] = resume_snapshot['global_state']['routed'] if resume_snapshot is not None else {name: 0 for name in names}
     global_state['discarded'] = resume_snapshot['global_state']['discarded'] if resume_snapshot is not None else {name: 0 for name in names}
     if resume_snapshot is not None:
@@ -639,6 +641,8 @@ def run_bico_training(cfg: EasyDict) -> None:
             offdiag_location=float(p0_cfg.get('offdiag_location', -0.4)),
             offdiag_scale=float(p0_cfg.get('offdiag_scale', 1.0)),
             offdiag_eps=float(p0_cfg.get('offdiag_eps', 0.0)),
+            offdiag_group_weights=p0_cfg.get('offdiag_group_weights', None),
+            offdiag_group_edges=p0_cfg.get('offdiag_group_edges', None),
         )
         assign_samples(
             experts, global_state, x, cond, t, r, is_diag,
@@ -670,6 +674,16 @@ def run_bico_training(cfg: EasyDict) -> None:
                     'time': time.time(),
                 }
                 _write_jsonl(expert_log_path, record)
+
+        if stop_at_a_k is not None and 'A' in experts and experts['A'].k >= stop_at_a_k:
+            _write_jsonl(event_log_path, {
+                'event': 'stop_at_a_k',
+                'target_a_k': stop_at_a_k,
+                'k': {name: exp.k for name, exp in experts.items()},
+                'n_sampled': global_state['n_sampled'],
+                'time': time.time(),
+            })
+            break
 
         if log_every > 0 and global_state['n_sampled'] % log_every < b:
             p_a = (1.0 - float(cfg.bico.q_diag)) * (1.0 - float(cfg.bico.tau_train)) ** 2 if mode == 'dual' else None
