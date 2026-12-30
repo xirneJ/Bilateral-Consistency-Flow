@@ -88,8 +88,8 @@ def sample_shared_p0(
         weights = [float(w) for w in offdiag_group_weights]
         if len(edges) != len(weights) + 1:
             raise ValueError(f'offdiag_group_edges must have len(weights)+1 entries, got {len(edges)} and {len(weights)}')
-        if len(weights) == 0 or any(w <= 0.0 for w in weights):
-            raise ValueError('offdiag_group_weights must be a non-empty positive sequence')
+        if len(weights) == 0 or any(w < 0.0 for w in weights) or sum(weights) <= 0.0:
+            raise ValueError('offdiag_group_weights must be non-empty, non-negative, and have positive sum')
         if any(b <= a for a, b in zip(edges[:-1], edges[1:])) or edges[0] <= 0.0 or abs(edges[-1] - 1.0) > 1e-9:
             raise ValueError(f'offdiag_group_edges must start above 0, increase, and end at 1: {edges}')
         def _cdf(x: float) -> float:

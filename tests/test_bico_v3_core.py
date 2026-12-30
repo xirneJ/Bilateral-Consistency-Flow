@@ -96,6 +96,26 @@ class SamplingTests(unittest.TestCase):
         for got, want in zip(gs1, [0.28, 0.40, 0.24, 0.08]):
             self.assertAlmostEqual(got, want, delta=0.01)
 
+    def test_offdiag_group_zero_weight_removes_group(self):
+        n = 200000
+        edges = [0.2, 0.4, 0.6, 0.8, 1.0]
+        g = torch.Generator(device='cpu').manual_seed(13)
+        t, r, d = sample_shared_p0(
+            n, 0.25, 'cpu', generator=g, offdiag_distribution='uniform_triangle',
+            offdiag_group_weights=[1.0, 1.0, 1.0, 0.0], offdiag_group_edges=edges,
+        )
+        dt = (t - r)[~d]
+        a = dt > edges[0]
+        self.assertAlmostEqual(float(a.float().mean()), 0.64, delta=0.01)
+        self.assertEqual(int(((dt > 0.8) & (dt <= 1.0)).sum()), 0)
+        a_count = int(a.sum())
+        g1 = float(((dt > 0.2) & (dt <= 0.4)).sum()) / a_count
+        g2 = float(((dt > 0.4) & (dt <= 0.6)).sum()) / a_count
+        g3 = float(((dt > 0.6) & (dt <= 0.8)).sum()) / a_count
+        self.assertAlmostEqual(g1, 0.28 / 0.60, delta=0.01)
+        self.assertAlmostEqual(g2, 0.20 / 0.60, delta=0.01)
+        self.assertAlmostEqual(g3, 0.12 / 0.60, delta=0.01)
+
     def test_raw_delta_routing_and_boundary(self):
         t = torch.tensor([0.9, 0.4, 0.2, 0.7])
         r = torch.tensor([0.1, 0.4, 0.2, 0.3])
