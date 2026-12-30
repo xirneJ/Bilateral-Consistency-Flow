@@ -246,6 +246,10 @@ def _optimizer_update(cfg: EasyDict, exp: Expert, loss_fn, device: torch.device,
         misc.grad_nan_to_num_(net.named_parameters())
     grad_norm = 0.0
     clip_norm = None if cfg.model.grad_clip.norm is None else float(cfg.model.grad_clip.norm)
+    bico_cfg = cfg.get('bico', {}) if hasattr(cfg, 'get') else {}
+    expert_clip = bico_cfg.get('expert_grad_clip', None) if hasattr(bico_cfg, 'get') else None
+    if isinstance(expert_clip, dict) and exp.name in expert_clip:
+        clip_norm = float(expert_clip[exp.name])
     if clip_norm is not None:
         grad_norm = float(torch.nn.utils.clip_grad_norm_(net.parameters(), clip_norm))
     grad_flat = None

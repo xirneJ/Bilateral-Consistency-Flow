@@ -8,6 +8,7 @@ bico:
   tau_train: null            # raw t-r boundary; required for dual
   global_budget: null        # G, in units of reference_batch samples
   stop_at_a_k: null          # optional diagnostic stop when A reaches this update count
+  expert_grad_clip: null     # optional per-expert clip override, e.g. {A: 2.0}
   reference_batch: 256       # B_ref from the V3 guide
   expert_batch: 256          # B_A and B_B; 256 is the initial candidate
   init_checkpoint: null      # raw official AlphaFlow-B/2 weights
