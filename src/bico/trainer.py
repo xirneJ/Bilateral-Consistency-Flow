@@ -195,6 +195,11 @@ def _optimizer_update(cfg: EasyDict, exp: Expert, loss_fn, device: torch.device,
     optimizer.zero_grad(set_to_none=True)
     diag = diagnostics if diagnostics is not None and diagnostics.enabled else None
     k_before = exp.k
+    bico_cfg = cfg.get('bico', {}) if hasattr(cfg, 'get') else {}
+    loss_scope_map = bico_cfg.get('expert_loss_scope', None) if hasattr(bico_cfg, 'get') else None
+    loss_scope = 'per_sample'
+    if isinstance(loss_scope_map, dict) and exp.name in loss_scope_map:
+        loss_scope = str(loss_scope_map[exp.name])
     diag_total_parts = []
     diag_tfm_parts = []
     diag_noise_parts = []
@@ -216,11 +221,13 @@ def _optimizer_update(cfg: EasyDict, exp: Expert, loss_fn, device: torch.device,
             losses = loss_fn(
                 net=net, x=x, cond=cond, phase=LossPhase.Gen, cur_step=k_before,
                 forced_t=t, forced_t_next=r, forced_alpha=alpha, return_noise=True,
+                adaptive_loss_scope=loss_scope,
             )
         else:
             losses = loss_fn(
                 net=net, x=x, cond=cond, phase=LossPhase.Gen, cur_step=k_before,
                 forced_t=t, forced_t_next=r, forced_alpha=alpha,
+                adaptive_loss_scope=loss_scope,
             )
         if diag is not None:
             diag_total_parts.append(losses.total.detach().float().cpu())
@@ -246,7 +253,6 @@ def _optimizer_update(cfg: EasyDict, exp: Expert, loss_fn, device: torch.device,
         misc.grad_nan_to_num_(net.named_parameters())
     grad_norm = 0.0
     clip_norm = None if cfg.model.grad_clip.norm is None else float(cfg.model.grad_clip.norm)
-    bico_cfg = cfg.get('bico', {}) if hasattr(cfg, 'get') else {}
     expert_clip = bico_cfg.get('expert_grad_clip', None) if hasattr(bico_cfg, 'get') else None
     if isinstance(expert_clip, dict) and exp.name in expert_clip:
         clip_norm = float(expert_clip[exp.name])
@@ -313,6 +319,7 @@ def _optimizer_update(cfg: EasyDict, exp: Expert, loss_fn, device: torch.device,
             net=net, loss_fn=loss_fn, batch=batch, alpha=alpha,
             capacity=capacity, micro_batch=micro_batch, device=device,
             full_grad_norm=grad_norm_post, noise=noise_cpu,
+            adaptive_loss_scope=loss_scope,
         )
     return {
         'loss_total': sums['loss_total'] / capacity,

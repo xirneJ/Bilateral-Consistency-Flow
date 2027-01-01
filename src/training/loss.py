@@ -545,7 +545,8 @@ class AlphaFlowLoss(RecFlowLoss):
 
     def forward(self, net, x, cond, augment_pipe=None, phase=LossPhase.Gen, cur_step=None, force_t_val: Optional[float]=None, force_t_r_dt_val=None, align_ctx=None, compute_decomposed_loss=False,
                 forced_t: Optional[torch.Tensor]=None, forced_t_next: Optional[torch.Tensor]=None, forced_alpha: Optional[float]=None,
-                forced_noise: Optional[torch.Tensor]=None, return_noise: bool=False) -> EasyDict[str, torch.Tensor]:
+                forced_noise: Optional[torch.Tensor]=None, return_noise: bool=False,
+                adaptive_loss_scope: str='per_sample') -> EasyDict[str, torch.Tensor]:
         _ = force_t_val ## Unused variable
         assert x.ndim == 5, f"Expected x to have 5 dimensions: [b, t, c, h, w], got {x.shape} instead."
         batch_size = len(x) # [1]
@@ -602,8 +603,16 @@ class AlphaFlowLoss(RecFlowLoss):
         loss_unscaled = ((pred_mean_velocity - mean_velocity) ** 2).flatten(1).mean(1) # [b]
         weight_c = torch.ones(batch_size_c, device=velocity.device) # [b_c]
         weight_d = torch.ones(batch_size_d, device=velocity.device) * alpha # [b_d]
-        weight = torch.cat([weight_c, weight_d], dim=0) / (loss_unscaled.detach() + self.cfg.adaptive_loss_weight_eps) # [b]
-        loss = weight * loss_unscaled # [b]
+        base_weight = torch.cat([weight_c, weight_d], dim=0) # [b]
+        if adaptive_loss_scope == 'per_sample':
+            scale = 1.0 / (loss_unscaled.detach() + self.cfg.adaptive_loss_weight_eps)
+        elif adaptive_loss_scope == 'batch':
+            scale = 1.0 / (loss_unscaled.detach().mean() + self.cfg.adaptive_loss_weight_eps)
+        elif adaptive_loss_scope == 'none':
+            scale = 1.0
+        else:
+            raise ValueError(f'Unknown adaptive_loss_scope: {adaptive_loss_scope!r}')
+        loss = base_weight * loss_unscaled * scale # [b]
 
         ## Compute trajectory flow matching loss
         loss_tfm = ((pred_mean_velocity - velocity_cfg) ** 2).flatten(1).mean(1) # [b]

@@ -41,7 +41,7 @@ except Exception as exc:  # pragma: no cover - depends on installed extras
 
 class _FakeLoss:
     def __call__(self, *, net, x, cond, phase, cur_step, forced_t, forced_t_next, forced_alpha,
-                 forced_noise=None, return_noise=False):
+                 forced_noise=None, return_noise=False, adaptive_loss_scope='per_sample'):
         del cond, phase, cur_step, forced_t, forced_t_next, forced_alpha
         pred = net(x).squeeze(-1)
         total = pred.square()
