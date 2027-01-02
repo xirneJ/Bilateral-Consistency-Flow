@@ -501,11 +501,13 @@ class AlphaFlowLoss(RecFlowLoss):
         return velocity_cfg
 
     @torch.no_grad()
-    def _compute_mean_velocity_c(self, x_t, t_next, t, velocity_cfg, cond, augment_labels, net):
+    def _compute_mean_velocity_c(self, x_t, t_next, t, velocity_cfg, cond, augment_labels, net, tangent_velocity=None):
         if x_t.shape[0] == 0:
             return torch.empty((0, *velocity_cfg.shape[1:]), device=velocity_cfg.device)
         t = t.flatten() # [b]
         t_next = t_next.flatten() # [b]
+        if tangent_velocity is None:
+            tangent_velocity = velocity_cfg
 
         mask_mf = ~torch.isclose(t_next, t) # [b]
         batch_size_mf = mask_mf.sum().item()
@@ -514,6 +516,7 @@ class AlphaFlowLoss(RecFlowLoss):
         def wrap_net(x_t, t_next, t):
             return net(x_t, sigma_next=t_next, sigma=t, cond=cond[mask_mf], augment_labels=augment_labels, return_extra_output=False)
         x_t_mf, t_mf, t_next_mf, velocity_cfg_mf = x_t[mask_mf], t[mask_mf], t_next[mask_mf], velocity_cfg[mask_mf]
+        tangent_mf = tangent_velocity[mask_mf]
 
         if batch_size_mf == 0:
             return mean_velocity
@@ -521,7 +524,7 @@ class AlphaFlowLoss(RecFlowLoss):
         _, videos_dudt_mf = jvp(
             wrap_net,
             (x_t_mf, t_next_mf, t_mf),
-            (velocity_cfg_mf, torch.zeros_like(t_next_mf), torch.ones_like(t_mf)),
+            (tangent_mf, torch.zeros_like(t_next_mf), torch.ones_like(t_mf)),
         )
         mean_velocity_mf = (velocity_cfg_mf -  (t_mf - t_next_mf).view(batch_size_mf, 1, 1, 1, 1) * videos_dudt_mf) # [b_mf, t, c, h, w]
         mean_velocity[mask_mf] = mean_velocity_mf
@@ -546,7 +549,8 @@ class AlphaFlowLoss(RecFlowLoss):
     def forward(self, net, x, cond, augment_pipe=None, phase=LossPhase.Gen, cur_step=None, force_t_val: Optional[float]=None, force_t_r_dt_val=None, align_ctx=None, compute_decomposed_loss=False,
                 forced_t: Optional[torch.Tensor]=None, forced_t_next: Optional[torch.Tensor]=None, forced_alpha: Optional[float]=None,
                 forced_noise: Optional[torch.Tensor]=None, return_noise: bool=False,
-                adaptive_loss_scope: str='per_sample', target_net=None) -> EasyDict[str, torch.Tensor]:
+                adaptive_loss_scope: str='per_sample', target_net=None,
+                imf_tangent: bool=False) -> EasyDict[str, torch.Tensor]:
         _ = force_t_val ## Unused variable
         assert x.ndim == 5, f"Expected x to have 5 dimensions: [b, t, c, h, w], got {x.shape} instead."
         batch_size = len(x) # [1]
@@ -577,6 +581,16 @@ class AlphaFlowLoss(RecFlowLoss):
 
         # Apply cfg training
         velocity_cfg = self._compute_velocity_cfg(velocity=velocity, x_t=x_t, t=t, cond=cond, augment_labels=augment_labels, net=target_source, batch_size=batch_size) # [b, t, c, h, w]
+        if imf_tangent:
+            # iMF legal parameterization: use the predicted marginal velocity at
+            # (z_t, t) as the JVP tangent, rather than the conditional target e-x.
+            with torch.no_grad():
+                tangent_velocity = target_source(
+                    x_t, sigma_next=t, sigma=t, cond=cond,
+                    augment_labels=augment_labels, return_extra_output=False,
+                )
+        else:
+            tangent_velocity = velocity_cfg
 
         # Split batch for continuous (alpha == 1 or r == t) and discrete training (0 < alpha <= 1)
         mask_c = (dt == 0).flatten() # [b]
@@ -586,7 +600,8 @@ class AlphaFlowLoss(RecFlowLoss):
         x_t_d, velocity_cfg_d, t_d, t_next_d, dt_d, cond_d, = x_t[mask_d], velocity_cfg[mask_d], t[mask_d], t_next[mask_d], dt[mask_d], cond[mask_d]
 
         # Calculate u_tgt when alpha == 1 or r == t
-        mean_velocity_c = self._compute_mean_velocity_c(x_t_c, t_next_c, t_c, velocity_cfg_c, cond_c, augment_labels, target_source) # [b_c, t, c, h, w]
+        tangent_velocity_c = tangent_velocity[mask_c]
+        mean_velocity_c = self._compute_mean_velocity_c(x_t_c, t_next_c, t_c, velocity_cfg_c, cond_c, augment_labels, target_source, tangent_velocity_c) # [b_c, t, c, h, w]
 
         # Calculate u_tgt when 0 < alpha <= 1
         mean_velocity_d = self._compute_mean_velocity_d(x_t_d, velocity_cfg_d, t_next_d, t_d, dt_d, cond_d, augment_labels, target_source) # [b_d, t, c, h, w]
