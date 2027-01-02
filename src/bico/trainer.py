@@ -278,14 +278,12 @@ def _optimizer_update(cfg: EasyDict, exp: Expert, loss_fn, device: torch.device,
     else:
         grad_norm_pre = grad_norm if clip_norm is not None else None
     scheduler = exp.optimizers.lr_scheduler
+    if lr_scale != 1.0 and scheduler is None:
+        raise ValueError('expert_lr_scale requires a learning-rate scheduler')
+    sched_lrs = scheduler.get_last_lr() if scheduler is not None else None
     if lr_scale != 1.0:
-        if scheduler is not None:
-            sched_lrs = scheduler.get_last_lr()
-            for pg, sched_lr in zip(optimizer.param_groups, sched_lrs):
-                pg['lr'] = float(sched_lr) * lr_scale
-        else:
-            for pg in optimizer.param_groups:
-                pg['lr'] = float(pg['lr']) * lr_scale
+        for pg, sched_lr in zip(optimizer.param_groups, sched_lrs):
+            pg['lr'] = float(sched_lr) * lr_scale
     used_lr = float(optimizer.param_groups[0]['lr'])
     if grad_scaler is None:
         optimizer.step()
@@ -294,13 +292,15 @@ def _optimizer_update(cfg: EasyDict, exp: Expert, loss_fn, device: torch.device,
     update_norm = None
     if diag is not None:
         update_norm = adamw_update_norm(optimizer)
-    if exp.optimizers.lr_scheduler is not None:
-        if hasattr(exp.optimizers.lr_scheduler, 'set_cur_nimg'):
-            exp.optimizers.lr_scheduler.set_cur_nimg(k_before * exp.buffer.capacity)
-        exp.optimizers.lr_scheduler.step()
-        if lr_scale != 1.0:
-            for pg, sched_lr in zip(optimizer.param_groups, exp.optimizers.lr_scheduler.get_last_lr()):
-                pg['lr'] = float(sched_lr) * lr_scale
+    if lr_scale != 1.0:
+        # Restore the scheduler's unscaled LR before stepping it, so the
+        # multiplier is applied exactly once per update.
+        for pg, sched_lr in zip(optimizer.param_groups, sched_lrs):
+            pg['lr'] = float(sched_lr)
+    if scheduler is not None:
+        if hasattr(scheduler, 'set_cur_nimg'):
+            scheduler.set_cur_nimg(k_before * exp.buffer.capacity)
+        scheduler.step()
     if grad_scaler is not None:
         grad_scaler.update()
     ema_beta = update_ema(cfg, net, exp.nets.ema, k_before)
