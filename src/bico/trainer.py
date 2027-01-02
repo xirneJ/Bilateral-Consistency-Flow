@@ -206,6 +206,13 @@ def _optimizer_update(cfg: EasyDict, exp: Expert, loss_fn, device: torch.device,
         lr_scale = float(lr_scale_map[exp.name])
     if lr_scale <= 0.0:
         raise ValueError(f'expert_lr_scale must be positive, got {lr_scale}')
+    target_ema_map = bico_cfg.get('expert_target_ema', None) if hasattr(bico_cfg, 'get') else None
+    use_target_ema = bool(
+        isinstance(target_ema_map, dict)
+        and target_ema_map.get(exp.name, False)
+        and exp.nets.ema is not None
+    )
+    target_net = exp.nets.ema if use_target_ema else None
     diag_total_parts = []
     diag_tfm_parts = []
     diag_noise_parts = []
@@ -227,13 +234,13 @@ def _optimizer_update(cfg: EasyDict, exp: Expert, loss_fn, device: torch.device,
             losses = loss_fn(
                 net=net, x=x, cond=cond, phase=LossPhase.Gen, cur_step=k_before,
                 forced_t=t, forced_t_next=r, forced_alpha=alpha, return_noise=True,
-                adaptive_loss_scope=loss_scope,
+                adaptive_loss_scope=loss_scope, target_net=target_net,
             )
         else:
             losses = loss_fn(
                 net=net, x=x, cond=cond, phase=LossPhase.Gen, cur_step=k_before,
                 forced_t=t, forced_t_next=r, forced_alpha=alpha,
-                adaptive_loss_scope=loss_scope,
+                adaptive_loss_scope=loss_scope, target_net=target_net,
             )
         if diag is not None:
             diag_total_parts.append(losses.total.detach().float().cpu())
@@ -338,7 +345,7 @@ def _optimizer_update(cfg: EasyDict, exp: Expert, loss_fn, device: torch.device,
             net=net, loss_fn=loss_fn, batch=batch, alpha=alpha,
             capacity=capacity, micro_batch=micro_batch, device=device,
             full_grad_norm=grad_norm_post, noise=noise_cpu,
-            adaptive_loss_scope=loss_scope,
+            adaptive_loss_scope=loss_scope, target_net=target_net,
         )
     return {
         'loss_total': sums['loss_total'] / capacity,

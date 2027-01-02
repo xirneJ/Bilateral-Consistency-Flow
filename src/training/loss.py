@@ -546,7 +546,7 @@ class AlphaFlowLoss(RecFlowLoss):
     def forward(self, net, x, cond, augment_pipe=None, phase=LossPhase.Gen, cur_step=None, force_t_val: Optional[float]=None, force_t_r_dt_val=None, align_ctx=None, compute_decomposed_loss=False,
                 forced_t: Optional[torch.Tensor]=None, forced_t_next: Optional[torch.Tensor]=None, forced_alpha: Optional[float]=None,
                 forced_noise: Optional[torch.Tensor]=None, return_noise: bool=False,
-                adaptive_loss_scope: str='per_sample') -> EasyDict[str, torch.Tensor]:
+                adaptive_loss_scope: str='per_sample', target_net=None) -> EasyDict[str, torch.Tensor]:
         _ = force_t_val ## Unused variable
         assert x.ndim == 5, f"Expected x to have 5 dimensions: [b, t, c, h, w], got {x.shape} instead."
         batch_size = len(x) # [1]
@@ -572,8 +572,11 @@ class AlphaFlowLoss(RecFlowLoss):
         x_t = self.apply_noise(x_aug, noise_scaled, t, net) # [b, t, c, h, w]
         velocity = noise_unscaled - x_aug # [b, t, c, h, w]
 
+        # Targets can optionally come from a slowed EMA target network.
+        target_source = target_net if target_net is not None else net
+
         # Apply cfg training
-        velocity_cfg = self._compute_velocity_cfg(velocity=velocity, x_t=x_t, t=t, cond=cond, augment_labels=augment_labels, net=net, batch_size=batch_size) # [b, t, c, h, w]
+        velocity_cfg = self._compute_velocity_cfg(velocity=velocity, x_t=x_t, t=t, cond=cond, augment_labels=augment_labels, net=target_source, batch_size=batch_size) # [b, t, c, h, w]
 
         # Split batch for continuous (alpha == 1 or r == t) and discrete training (0 < alpha <= 1)
         mask_c = (dt == 0).flatten() # [b]
@@ -583,10 +586,10 @@ class AlphaFlowLoss(RecFlowLoss):
         x_t_d, velocity_cfg_d, t_d, t_next_d, dt_d, cond_d, = x_t[mask_d], velocity_cfg[mask_d], t[mask_d], t_next[mask_d], dt[mask_d], cond[mask_d]
 
         # Calculate u_tgt when alpha == 1 or r == t
-        mean_velocity_c = self._compute_mean_velocity_c(x_t_c, t_next_c, t_c, velocity_cfg_c, cond_c, augment_labels, net) # [b_c, t, c, h, w]
+        mean_velocity_c = self._compute_mean_velocity_c(x_t_c, t_next_c, t_c, velocity_cfg_c, cond_c, augment_labels, target_source) # [b_c, t, c, h, w]
 
         # Calculate u_tgt when 0 < alpha <= 1
-        mean_velocity_d = self._compute_mean_velocity_d(x_t_d, velocity_cfg_d, t_next_d, t_d, dt_d, cond_d, augment_labels, net) # [b_d, t, c, h, w]
+        mean_velocity_d = self._compute_mean_velocity_d(x_t_d, velocity_cfg_d, t_next_d, t_d, dt_d, cond_d, augment_labels, target_source) # [b_d, t, c, h, w]
 
         mean_velocity = torch.cat([mean_velocity_c, mean_velocity_d], dim=0) # [b, t, c, h, w]
 

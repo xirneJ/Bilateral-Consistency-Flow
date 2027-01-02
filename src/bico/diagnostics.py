@@ -291,6 +291,7 @@ class BicoDiagnostics:
         full_grad_norm: Optional[float] = None,
         noise: Optional[torch.Tensor] = None,
         adaptive_loss_scope: str = 'per_sample',
+        target_net=None,
     ) -> None:
         """Compute per-dt-group gradient norms on a diagnostic subset.
 
@@ -335,7 +336,7 @@ class BicoDiagnostics:
                     cur_step=cur_step, forced_t=tt, forced_t_next=rr,
                     forced_alpha=alpha,
                     forced_noise=None if noise_all is None else noise_all[start:end],
-                    adaptive_loss_scope=adaptive_loss_scope,
+                    adaptive_loss_scope=adaptive_loss_scope, target_net=target_net,
                 )
                 loss = losses.total.sum() / float(capacity)
                 grads = torch.autograd.grad(loss, params, retain_graph=False, allow_unused=True)
@@ -385,6 +386,7 @@ class BicoDiagnostics:
                 expert=expert, k=k, cur_step=cur_step, n_sampled=n_sampled,
                 net=net, loss_fn=loss_fn, batch=batch, alpha=alpha,
                 device=device, noise=noise, adaptive_loss_scope=adaptive_loss_scope,
+                target_net=target_net,
             )
 
     def log_dt_per_sample_gradients(
@@ -400,6 +402,7 @@ class BicoDiagnostics:
         device: torch.device,
         noise: Optional[torch.Tensor] = None,
         adaptive_loss_scope: str = 'per_sample',
+        target_net=None,
     ) -> None:
         """Per-sample gradient norms for the selected update.
 
@@ -435,7 +438,7 @@ class BicoDiagnostics:
                     cur_step=cur_step, forced_t=tt, forced_t_next=rr,
                     forced_alpha=alpha,
                     forced_noise=None if noise is None else noise[j:j + 1].to(device),
-                    adaptive_loss_scope=adaptive_loss_scope,
+                    adaptive_loss_scope=adaptive_loss_scope, target_net=target_net,
                 )
                 total = losses.total.sum()
                 tfm = losses.get('trajectory_FM', losses.total).sum()
