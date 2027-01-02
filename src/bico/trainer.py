@@ -200,6 +200,12 @@ def _optimizer_update(cfg: EasyDict, exp: Expert, loss_fn, device: torch.device,
     loss_scope = 'per_sample'
     if isinstance(loss_scope_map, dict) and exp.name in loss_scope_map:
         loss_scope = str(loss_scope_map[exp.name])
+    lr_scale_map = bico_cfg.get('expert_lr_scale', None) if hasattr(bico_cfg, 'get') else None
+    lr_scale = 1.0
+    if isinstance(lr_scale_map, dict) and exp.name in lr_scale_map:
+        lr_scale = float(lr_scale_map[exp.name])
+    if lr_scale <= 0.0:
+        raise ValueError(f'expert_lr_scale must be positive, got {lr_scale}')
     diag_total_parts = []
     diag_tfm_parts = []
     diag_noise_parts = []
@@ -271,6 +277,16 @@ def _optimizer_update(cfg: EasyDict, exp: Expert, loss_fn, device: torch.device,
         clip_active = bool(clip_norm is not None and grad_norm_pre > clip_norm)
     else:
         grad_norm_pre = grad_norm if clip_norm is not None else None
+    scheduler = exp.optimizers.lr_scheduler
+    if lr_scale != 1.0:
+        if scheduler is not None:
+            sched_lrs = scheduler.get_last_lr()
+            for pg, sched_lr in zip(optimizer.param_groups, sched_lrs):
+                pg['lr'] = float(sched_lr) * lr_scale
+        else:
+            for pg in optimizer.param_groups:
+                pg['lr'] = float(pg['lr']) * lr_scale
+    used_lr = float(optimizer.param_groups[0]['lr'])
     if grad_scaler is None:
         optimizer.step()
     else:
@@ -282,6 +298,9 @@ def _optimizer_update(cfg: EasyDict, exp: Expert, loss_fn, device: torch.device,
         if hasattr(exp.optimizers.lr_scheduler, 'set_cur_nimg'):
             exp.optimizers.lr_scheduler.set_cur_nimg(k_before * exp.buffer.capacity)
         exp.optimizers.lr_scheduler.step()
+        if lr_scale != 1.0:
+            for pg, sched_lr in zip(optimizer.param_groups, exp.optimizers.lr_scheduler.get_last_lr()):
+                pg['lr'] = float(sched_lr) * lr_scale
     if grad_scaler is not None:
         grad_scaler.update()
     ema_beta = update_ema(cfg, net, exp.nets.ema, k_before)
@@ -290,7 +309,7 @@ def _optimizer_update(cfg: EasyDict, exp: Expert, loss_fn, device: torch.device,
         ema_diff = ema_raw_diff_norm(net, exp.nets.ema)
     exp.used_diag += diag_used
     exp.k += 1
-    lr = float(optimizer.param_groups[0]['lr'])
+    lr = used_lr
     if diag is not None:
         diag.log_update(
             expert=exp.name, k=exp.k, n_sampled=n_sampled, lr=lr,
